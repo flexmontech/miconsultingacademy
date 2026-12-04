@@ -14,6 +14,214 @@ export type Database = {
   }
   public: {
     Tables: {
+      mi_lead_activities: {
+        Row: {
+          activity_type: string
+          author_email: string | null
+          author_id: string
+          content: string
+          created_at: string
+          id: string
+          lead_id: string
+          metadata: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          activity_type: string
+          author_email?: string | null
+          author_id: string
+          content: string
+          created_at?: string
+          id?: string
+          lead_id: string
+          metadata?: NonNullable<Json>
+        }
+        Update: {
+          activity_type?: string
+          author_email?: string | null
+          author_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          lead_id?: string
+          metadata?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mi_lead_activities_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "mi_leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mi_leads: {
+        Row: {
+          ai_priority: string
+          approved_at: string | null
+          approved_by_email: string | null
+          approved_for_followup: boolean
+          assigned_owner: string | null
+          company_name: string
+          country: string
+          created_at: string
+          created_by: string
+          discovery_date: string
+          id: string
+          industry: string
+          is_demo: boolean
+          normalized_domain: string | null
+          potential_opportunity: string | null
+          qualification_summary: Json | null
+          sales_status: string
+          source_evidence: string | null
+          source_published_date: string | null
+          source_urls: NonNullable<Json>
+          suggested_programme: string | null
+          updated_at: string
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ai_priority?: string
+          approved_at?: string | null
+          approved_by_email?: string | null
+          approved_for_followup?: boolean
+          assigned_owner?: string | null
+          company_name: string
+          country: string
+          created_at?: string
+          created_by: string
+          discovery_date?: string
+          id?: string
+          industry: string
+          is_demo?: boolean
+          normalized_domain?: string | null
+          potential_opportunity?: string | null
+          qualification_summary?: Json | null
+          sales_status?: string
+          source_evidence?: string | null
+          source_published_date?: string | null
+          source_urls?: NonNullable<Json>
+          suggested_programme?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          ai_priority?: string
+          approved_at?: string | null
+          approved_by_email?: string | null
+          approved_for_followup?: boolean
+          assigned_owner?: string | null
+          company_name?: string
+          country?: string
+          created_at?: string
+          created_by?: string
+          discovery_date?: string
+          id?: string
+          industry?: string
+          is_demo?: boolean
+          normalized_domain?: string | null
+          potential_opportunity?: string | null
+          qualification_summary?: Json | null
+          sales_status?: string
+          source_evidence?: string | null
+          source_published_date?: string | null
+          source_urls?: NonNullable<Json>
+          suggested_programme?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
+      mi_search_sessions: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          industries: NonNullable<Json>
+          keyword: string | null
+          market: string
+          max_results: number
+          mode: string
+          programmes: NonNullable<Json>
+          result_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          industries?: NonNullable<Json>
+          keyword?: string | null
+          market: string
+          max_results?: number
+          mode: string
+          programmes?: NonNullable<Json>
+          result_count?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          industries?: NonNullable<Json>
+          keyword?: string | null
+          market?: string
+          max_results?: number
+          mode?: string
+          programmes?: NonNullable<Json>
+          result_count?: number
+        }
+        Relationships: []
+      }
+      mi_settings: {
+        Row: {
+          id: string
+          uk_business_details: string | null
+          updated_at: string
+          updated_by: string | null
+          us_business_details: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          uk_business_details?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          us_business_details?: string | null
+        }
+        Update: {
+          id?: string
+          uk_business_details?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          us_business_details?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["mi_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["mi_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["mi_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       workspace_members: {
         Row: {
           created_at: string
@@ -102,6 +310,13 @@ export type Database = {
         Args: { _name: string; _state: Json }
         Returns: string
       }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["mi_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       is_workspace_member: {
         Args: { _user: string; _ws: string }
         Returns: boolean
@@ -112,7 +327,7 @@ export type Database = {
       }
     }
     Enums: {
-      [_ in never]: never
+      mi_role: "admin" | "sales_user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -239,6 +454,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      mi_role: ["admin", "sales_user"],
+    },
   },
 } as const

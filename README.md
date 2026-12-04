@@ -1,100 +1,64 @@
-# Plutonium31
+# MI Academy Sales Intelligence
 
-**Portfolio division:** Business Applications & Solutions
+**Business:** MI Consulting Academy ([miconsulting-academy.com](https://www.miconsulting-academy.com))  
+**Application type:** Internal Corporate Sales Intelligence & Lead Qualification Web Application
 
-@Flexmon Intellectual Property © FLEXMON LLC. All rights reserved.  
-Proprietary work. Do not copy without prior written permission or signed contract.
+## Mission & Business Objective
 
-Plutonium31 is a configurable lead generation and lead-management application for small businesses. It combines a prospect CRM foundation with industry configuration, campaign-based discovery workflows, transparent qualification, CSV import, and editable outreach drafts.
+MI Academy Sales Intelligence is an internal business development platform built for MI Consulting Academy's sales team. It helps staff identify UK and US organisations that may benefit from corporate training (including Primavera P6, PMO Training and Development, Project Management, Business Analysis, and Agile and Scrum), assess public demand signals, qualify opportunities, and manage prospects through a structured pipeline under human-managed follow-up controls.
 
-![Plutonium31 homepage](https://screenshot2.lovable.dev/lovp_304rsxjgpm8bsr4vtjxectqwsb/fd8cf77b5a5583ae4a5e97e8b1ed0006_1796250087606.png)
+## Main Features
 
-> **Repository note:** The product and the GitHub repository name and internal source-folder names retain the original project identifier for continuity; the product name is Plutonium31.
+- **Dashboard:** Displays real-time summary metrics calculated from database records (total prospects, New, Under Review, Qualified, Shortlisted, Contacted, Follow-ups Required, and Converted), priority prospects, recently saved leads, and recent activity.
+- **Prospect Discovery:** Search UK, US, or both markets across 8 target industries and 7 MI training programmes (default 5 results, maximum 10). Supports live public web search via the Tavily Search API and a clearly labelled Demonstration Mode.
+- **On-Demand AI Qualification:** Generates structured prospect assessments on user request, clearly distinguishing verified public evidence from AI-generated recommendations and listing items requiring human verification.
+- **Lead Pipeline:** Searchable and filterable table and Kanban views across 8 sales statuses with duplicate prevention (matched by company domain or name), internal notes, and full activity history.
+- **Human-in-the-Loop Sales Approval:** Explicit *Approve for Sales Follow-up* control that records the approving staff member and date in the audit log. No automated emails, messages, or calls are ever sent.
+- **Settings:** Displays staff account and role status, Tavily API configuration status, administrator-editable MI UK and MI US footer details, and demo record cleanup controls.
 
-> **Current scope:** The repository has moved beyond the original Phase 1 foundation. The implementation includes Phase 2 discovery and preparation features. See [roadmap.md](./roadmap.md) for the recorded delivery checklist.
+## Technology Stack
 
-## What the application does
+- **Frontend:** React 19, TypeScript, TanStack Start / TanStack Router, Tailwind CSS v4, Radix UI / shadcn components
+- **Backend & Database:** Independent Lovable Cloud PostgreSQL database with Row-Level Security (RLS) and TanStack Start server functions
+- **Live Search:** Tavily Search API (`https://api.tavily.com/search`) invoked exclusively server-side
+- **AI Qualification:** Server-side structured generation via Lovable AI Gateway
+- **Testing:** Vitest
 
-- **Dashboard:** summarizes prospect and pipeline records.
-- **Prospects:** create, edit, search, filter, and review prospect records.
-- **Pipeline:** move prospects through configurable stages.
-- **Industry configuration:** use shared presets or add custom industries without creating separate industry-specific applications.
-- **Discovery and campaigns:** configure a target audience and offering, then organize prospect discovery and qualification.
-- **CSV import:** parse files, map source columns to prospect fields, review validation errors, and detect duplicate email addresses. B2C imports require an authorized source declaration and source details.
-- **Qualification:** apply configurable criteria and show both the score and the amount of information assessed. Unknown fields are not silently treated as failures.
-- **Web readiness:** optional checks of supplied website URL format and HTTPS status. This is not a live website audit or external crawling service.
-- **Outreach drafts:** prepare editable email, SMS, and call drafts for copying. The app does not send messages.
+## Database Overview
 
-## Data and workspace behavior
+- `public.mi_leads` — Corporate prospect records, source evidence, clickable URLs, structured AI qualification summary, sales status, human approval fields, and `is_demo` flag.
+- `public.mi_lead_activities` — Audit history for internal notes, status transitions, AI assessments, and human follow-up approvals.
+- `public.mi_search_sessions` — Basic log of discovery queries, mode (`live` or `demo`), and result counts.
+- `public.mi_settings` — Administrator-managed MI UK and MI US business details displayed in the footer.
+- `public.user_roles` — Role assignments (`admin`, `sales_user`) enforced via a security-definer `has_role` helper and RLS policies.
 
-The client-side state layer in `src/lib/legeseb/store.ts` supports two modes:
+## Search API & Server-Side Secret Configuration
 
-- **Demo mode:** the Chicago pilot is stored in the current browser's `localStorage`. Data is local to that browser and is not automatically shared with another device or user.
-- **Cloud workspace mode:** the store can activate a signed-in workspace and persist changes through a supplied backend save function. Workspace isolation and actual deployment configuration depend on the connected backend/authentication setup.
+Live public web search uses the Tavily Search API through a server-side function (`src/lib/mi/discovery.functions.ts`).
 
-The Internal PIN is a browser privacy screen, **not a security boundary**. Browser only data and client-side controls must not be treated as production multi-user access control. Review the authentication, backend policies, and deployment configuration before using real customer or sensitive personal data.
+- Set the `TAVILY_API_KEY` secret in **Project Settings → Secrets**.
+- API keys are never exposed in frontend code, network responses, or client logs.
+- API usage is governed by user-initiated searches (capped at 10 results) and on-demand AI qualification. Tavily usage is billed under the account that owns the configured key.
 
-## Technical overview
+## Authentication & Access Control
 
-- React 19 and TypeScript
-- TanStack Start / TanStack Router
-- Vite
-- Tailwind CSS and Radix UI components
-- Supabase client integration is present in the dependency set and `src/integrations`
-- Papa Parse for CSV parsing
-- Vitest and Testing Library for automated tests
+- All internal routes (`/`, `/discovery`, `/pipeline`, `/activity`, `/settings`) require authentication via `/auth`.
+- Public (`anon`) database access is disabled across all MI tables.
+- Administrators (`admin` role in `user_roles`) can manage organisation footer settings; Sales Users (`sales_user` role) and authenticated staff can discover prospects, run assessments, manage leads, and record notes/approvals.
 
-### Key source areas
+## Demonstration Mode
 
-| Path | Purpose |
-| --- | --- |
-| `src/routes/` | Application routes and screens |
-| `src/components/` | Shared interface components |
-| `src/lib/legeseb/model.ts` | Core data types, industry presets, pipeline stages, demo seed state |
-| `src/lib/legeseb/store.ts` | Application state, browser persistence, workspace activation |
-| `src/lib/legeseb/phase2.ts` | CSV parsing/import, qualification, provenance, outreach draft generation |
-| `src/lib/legeseb/industryCatalog.ts` | Industry catalog |
-| `src/lib/legeseb/chicagoLeads.ts` | Chicago pilot prospect seed data |
-| `src/lib/legeseb/workspaces.ts` | Workspace-related logic |
-| `src/lib/legeseb/*.test.ts` and `src/test/` | Automated tests |
-| `supabase/` | Supabase project configuration |
-| `drizzle/` and `drizzle.config.ts` | Drizzle database tooling/configuration |
+When `TAVILY_API_KEY` is not yet configured (or when Demo Mode is toggled on), Prospect Discovery operates in **DEMONSTRATION MODE** using clearly labelled `DEMO DATA` illustrative accounts (Bechtel, AECOM, Turner & Townsend, AtkinsRéalis, Jacobs, Balfour Beatty). Demo records are visually marked as illustrative, require human verification before sales use, and can be deleted cleanly from Pipeline or Settings without affecting live records.
 
-## Local development
+## Known Limitations & Testing Status
 
-The project uses Bun lockfiles and Bun-compatible scripts. Install Bun first, then:
+- **Tavily Live Search:** Requires `TAVILY_API_KEY` to be configured in Project Settings → Secrets before live web queries run.
+- **Staff Role Assignment:** Initial administrator role assignment is managed in the database `user_roles` table.
+- **Testing:** Domain rules, market/industry/programme/status definitions, duplicate detection, and demo-data labelling are covered by unit tests (`src/test/mi-domain.test.ts`).
 
-```sh
-git clone https://github.com/flexmontech/legeseb-phase-1-foundation.git
-cd legeseb-phase-1-foundation
-bun install
-bun run dev
-```
+## Operating Instructions
 
-Useful commands from `package.json`:
-
-```sh
-bun run build
-bun run lint
-bun run test
-bun run test:watch
-bun run format
-```
-
-Do not commit local environment files or secrets. The repository contains a root `.env` path; verify that it is ignored and that no credentials or private values are tracked before sharing or deploying the repository.
-
-## Project documentation
-
-- [roadmap.md](./roadmap.md) — implementation checklist and recorded milestones.
-- [AGENTS.md](./AGENTS.md) — project-specific development guidance and architecture notes, including the Lovable sync warning.
-- This README — product overview, current capabilities, data limitations, and developer setup.
-
-## Important boundaries
-
-- Plutonium31 is an independent project. The reference project named in the original build brief is for workflow only; do not access or reuse its production data, credentials, or database.
-- Website readiness checks are limited to supplied URL format/HTTPS signals; they are not a security scan, SEO audit, or live website assessment.
-- Do not add paid data provider integrations or automated prospect scraping without explicit scope and cost approval.
-
-## Current status
-
-The codebase includes the original prospect-management foundation and documented Phase 2 additions. The roadmap currently marks the foundation, discovery/import/qualification batches, draft generation, regression checks, and Chicago pilot data load as complete. That checklist is a project record, not an independent production-readiness or security certification.
+1. Sign in via `/auth` using an MI staff account.
+2. Configure `TAVILY_API_KEY` in Project Settings → Secrets to activate Live Search.
+3. Use **Prospect Discovery** to search UK/US corporate targets, run on-demand **Assess Opportunity** checks, and save or shortlist prospects.
+4. Review and manage leads in **Lead Pipeline**, add internal verification notes, and record **Approve for Sales Follow-up** prior to manual human outreach.

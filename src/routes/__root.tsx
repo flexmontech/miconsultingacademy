@@ -10,7 +10,8 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
-import { AppShell } from "@/components/legeseb/AppShell";
+import { AppShell } from "@/components/mi/AppShell";
+import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -79,17 +80,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Plutonium31" },
-      { name: "description", content: "Plutonium31 lead generation and lead management for every industry." },
-      { property: "og:title", content: "Plutonium31" },
-      { property: "og:description", content: "Plutonium31 lead generation and lead management for every industry." },
+      { title: "MI Academy Sales Intelligence" },
+      { name: "description", content: "Internal corporate prospect discovery, sales intelligence, and lead qualification for MI Consulting Academy." },
+      { property: "og:title", content: "MI Academy Sales Intelligence" },
+      { property: "og:description", content: "Internal corporate prospect discovery, sales intelligence, and lead qualification for MI Consulting Academy." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
+      },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
@@ -123,6 +128,7 @@ function RootComponent() {
       <AppShell>
         <Outlet />
       </AppShell>
+      <Toaster position="bottom-right" />
     </QueryClientProvider>
   );
 }

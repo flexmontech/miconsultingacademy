@@ -1,120 +1,195 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState } from "react";
+import { CheckCircle2, KeyRound, ShieldCheck, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { getSearchConfig } from "@/lib/mi/discovery.functions";
+import { fetchCurrentUserRole, fetchSettings, removeDemoLeads, updateSettings } from "@/lib/mi/leads";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { resetDemo, update, useAppState } from "@/lib/legeseb/store";
-import { addIndustry, type TargetType } from "@/lib/legeseb/model";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/settings")({
+  ssr: false,
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw redirect({ to: "/auth" });
+  },
   head: () => ({
     meta: [
+      { title: "Settings — MI Academy Sales Intelligence" },
+      { name: "description", content: "Manage Tavily search status, staff role information, MI UK/US footer details, and demonstration records." },
+      { property: "og:title", content: "Settings — MI Academy Sales Intelligence" },
+      { property: "og:description", content: "Manage Tavily search status, staff role information, MI UK/US footer details, and demonstration records." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { title: "Settings — Plutonium31" },
-      { name: "description", content: "Client profile, industries and pipeline stages for Plutonium31." },
-      { property: "og:title", content: "Settings — Plutonium31" },
-      { property: "og:description", content: "Client profile, industries and pipeline stages for Plutonium31." },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SettingsPage,
 });
 
-const sel = "h-9 w-full rounded-md border border-input bg-card px-2 text-sm";
-const card = "rounded-lg border border-border bg-card p-5 space-y-4";
-
 function SettingsPage() {
-  const s = useAppState();
-  const [ws, setWs] = useState(s.workspace);
-  const [stages, setStages] = useState(s.stages);
-  const [saved, setSaved] = useState("");
-  const [ci, setCi] = useState({ name: "", services: "", prospectSingular: "Prospect", prospectPlural: "Prospects", targetType: "B2C" as TargetType });
-  const flash = (m: string) => { setSaved(m); setTimeout(() => setSaved(""), 2000); };
+  const fetchConfig = useServerFn(getSearchConfig);
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<"admin" | "sales_user">("sales_user");
+  const [tavilyConfigured, setTavilyConfigured] = useState(false);
+  const [ukDetails, setUkDetails] = useState("");
+  const [usDetails, setUsDetails] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [clearing, setClearing] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ""));
+    fetchCurrentUserRole().then(setRole).catch(() => setRole("sales_user"));
+    fetchConfig().then((c) => setTavilyConfigured(c.tavilyConfigured)).catch(() => setTavilyConfigured(false));
+    fetchSettings().then((s) => {
+      if (s) {
+        setUkDetails(s.uk_business_details ?? "");
+        setUsDetails(s.us_business_details ?? "");
+      }
+    }).catch(() => {});
+  }, [fetchConfig]);
+
+  async function handleSaveFooter(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await updateSettings(ukDetails, usDetails);
+      toast.success("MI UK and MI US business details saved.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to save settings.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleClearDemo() {
+    setClearing(true);
+    try {
+      const count = await removeDemoLeads();
+      toast.success(`Removed ${count} DEMO DATA record(s). Live records were not affected.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to remove demo records.");
+    } finally {
+      setClearing(false);
+    }
+  }
 
   return (
-    <div className="max-w-3xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-semibold">Settings</h1><Button asChild variant="outline"><Link to="/workspaces">Manage workspaces / Sign in</Link></Button></div>
-      {saved && <p role="status" className="text-sm text-accent">{saved}</p>}
+    <div className="space-y-6">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wider text-accent">Configuration</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Application Settings</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Internal staff access, live search configuration status, and MI Consulting Academy business details.
+        </p>
+      </div>
 
-      <section className={card}>
-        <h2 className="font-medium">Client profile</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <F label="Business name"><Input value={ws.name} onChange={(e) => setWs({ ...ws, name: e.target.value })} /></F>
-          <F label="Contact email"><Input type="email" value={ws.contactEmail} onChange={(e) => setWs({ ...ws, contactEmail: e.target.value })} /></F>
-          <div className="sm:col-span-2"><F label="Description"><Input value={ws.description} onChange={(e) => setWs({ ...ws, description: e.target.value })} /></F></div>
-        </div>
-        <Button onClick={() => { update((st) => ({ ...st, workspace: ws })); flash("Profile saved."); }}>Save profile</Button>
-      </section>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="shadow-xs">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <ShieldCheck className="h-4 w-4 text-primary" /> Staff Account & Access
+            </CardTitle>
+            <CardDescription>Authenticated internal access for MI Consulting Academy staff.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="flex items-center justify-between border-b border-border pb-2">
+              <span className="text-muted-foreground">Signed-in user</span>
+              <span className="font-medium text-foreground">{email || "Loading..."}</span>
+            </div>
+            <div className="flex items-center justify-between border-b border-border pb-2">
+              <span className="text-muted-foreground">Assigned role</span>
+              <Badge variant="outline">{role === "admin" ? "Administrator" : "Sales User"}</Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Internal prospects, AI assessments, and activity notes are protected behind authenticated access and are never publicly exposed.
+            </p>
+          </CardContent>
+        </Card>
 
-      <section className={card}>
-        <h2 className="font-medium">Pipeline stages</h2>
-        <div className="grid gap-2 sm:grid-cols-5">
-          {stages.map((st, i) => (
-            <Input key={st.id} aria-label={`Stage ${i + 1}`} value={st.name} onChange={(e) => setStages(stages.map((x) => (x.id === st.id ? { ...x, name: e.target.value } : x)))} />
-          ))}
-        </div>
-        <Button onClick={() => { update((x) => ({ ...x, stages: stages.map((st) => ({ ...st, name: st.name.trim() || "Untitled" })) })); flash("Stages saved."); }}>Save stages</Button>
-      </section>
+        <Card className="shadow-xs">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <KeyRound className="h-4 w-4 text-primary" /> Tavily Live Search API
+            </CardTitle>
+            <CardDescription>Server-side web search integration for Prospect Discovery.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Integration status</span>
+              {tavilyConfigured ? (
+                <Badge className="bg-primary text-primary-foreground">
+                  <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Configured (Live Search)
+                </Badge>
+              ) : (
+                <Badge variant="secondary">Not configured (Demo Mode)</Badge>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              To enable live public web search, configure the <code className="font-mono text-foreground">TAVILY_API_KEY</code> secret in Project Settings → Secrets. Keys are read exclusively on the server and never exposed to browsers.
+            </p>
+          </CardContent>
+        </Card>
 
-      <section className={card}>
-        <h2 className="font-medium">Industries</h2>
-        <p className="text-xs text-muted-foreground">Default B2B/B2C type is applied to new prospects and can be changed per prospect.</p>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-muted-foreground">
-              <tr><th className="p-2">Industry</th><th className="p-2">Services</th><th className="p-2">Term</th><th className="p-2">Default</th></tr>
-            </thead>
-            <tbody>
-              {s.industries.map((ind) => (
-                <tr key={ind.id} className="border-t border-border">
-                  <td className="p-2">{ind.name}{ind.custom && <span className="ml-1 text-xs text-muted-foreground">(custom)</span>}</td>
-                  <td className="p-2 text-xs">{ind.services.join(", ")}</td>
-                  <td className="p-2">{ind.prospectPlural}</td>
-                  <td className="p-2">
-                    <select aria-label={`Default type for ${ind.name}`} className="h-8 rounded border border-input bg-card px-1 text-xs" value={ind.targetType}
-                      onChange={(e) => update((st) => ({ ...st, industries: st.industries.map((x) => (x.id === ind.id ? { ...x, targetType: e.target.value as TargetType } : x)) }))}>
-                      <option>B2B</option><option>B2C</option>
-                    </select>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Card className="shadow-xs lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base">MI UK & MI US Business Details (Footer)</CardTitle>
+            <CardDescription>
+              Add official MI Consulting Academy UK and US business details once supplied by the owner. Administrators can update these values.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSaveFooter} className="grid gap-4 md:grid-cols-2">
+              <label className="grid gap-1.5 text-sm font-medium">
+                MI UK Business Details
+                <Input
+                  value={ukDetails}
+                  onChange={(e) => setUkDetails(e.target.value)}
+                  placeholder="Enter official MI UK address or registration details"
+                  disabled={role !== "admin"}
+                />
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">
+                MI US Business Details
+                <Input
+                  value={usDetails}
+                  onChange={(e) => setUsDetails(e.target.value)}
+                  placeholder="Enter official MI US address or office details"
+                  disabled={role !== "admin"}
+                />
+              </label>
+              <div className="flex items-center justify-between md:col-span-2">
+                <span className="text-xs text-muted-foreground">
+                  {role === "admin" ? "Changes display in the application footer." : "Administrator role required to edit organisation footer details."}
+                </span>
+                {role === "admin" && (
+                  <Button type="submit" disabled={saving}>
+                    {saving ? "Saving..." : "Save Business Details"}
+                  </Button>
+                )}
+              </div>
+            </form>
+          </CardContent>
+        </Card>
 
-        <form
-          className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const services = ci.services.split(",").map((x) => x.trim()).filter(Boolean);
-            if (!ci.name.trim()) return;
-            update((st) => addIndustry(st, { ...ci, name: ci.name.trim(), services }));
-            setCi({ ...ci, name: "", services: "" });
-            flash("Custom industry added.");
-          }}
-        >
-          <h3 className="text-sm font-medium sm:col-span-2">Add custom industry</h3>
-          <F label="Industry name *"><Input required value={ci.name} onChange={(e) => setCi({ ...ci, name: e.target.value })} /></F>
-          <F label="Example services (comma separated)"><Input value={ci.services} onChange={(e) => setCi({ ...ci, services: e.target.value })} /></F>
-          <F label="Prospect term (singular)"><Input required value={ci.prospectSingular} onChange={(e) => setCi({ ...ci, prospectSingular: e.target.value })} /></F>
-          <F label="Prospect term (plural)"><Input required value={ci.prospectPlural} onChange={(e) => setCi({ ...ci, prospectPlural: e.target.value })} /></F>
-          <F label="Default target type">
-            <select className={sel} value={ci.targetType} onChange={(e) => setCi({ ...ci, targetType: e.target.value as TargetType })}>
-              <option>B2B</option><option>B2C</option>
-            </select>
-          </F>
-          <div className="flex items-end"><Button type="submit">Add industry</Button></div>
-        </form>
-      </section>
-
-      <section className={card}>
-        <h2 className="font-medium">Demo data</h2>
-        <p className="text-sm text-muted-foreground">Restore the original demo workspace. This erases all changes saved in this browser.</p>
-        <Button variant="outline" onClick={() => { if (confirm("Reset all data to the demo state?")) { resetDemo(); window.location.reload(); } }}>Reset to demo data</Button>
-      </section>
+        <Card className="shadow-xs lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base">Demonstration Data Control</CardTitle>
+            <CardDescription>
+              Remove any saved illustrative DEMO DATA records from your pipeline without affecting genuine live prospect records.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button variant="outline" onClick={handleClearDemo} disabled={clearing}>
+              <Trash2 className="mr-1.5 h-4 w-4" />
+              {clearing ? "Removing..." : "Remove All DEMO DATA Leads"}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
-}
-
-function F({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="grid gap-1.5 text-sm font-medium">{label}{children}</label>;
 }

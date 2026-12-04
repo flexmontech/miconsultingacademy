@@ -10,14 +10,8 @@
 <!-- LOVABLE:END -->
 
 ## Architecture
-- `store.ts` holds one AppState in two modes: the Chicago demo in browser localStorage, or a signed-in live workspace stored as one JSON state row per workspace in the backend (workspaces.ts); isolation is enforced by membership RLS, and demo data never enters live workspaces.
-- Sample websites are one reusable template (sampleSite.ts + /sample/$id), created only on request per prospect, always labeled as demonstration content and blocked from fabricated claims.
-- Industries are configuration records (presets + custom), never per-industry pages.
-- Never modify or use the data/database of the reference project "Web Sales Connect"; read-only reference only.
-- Phase 2 extends the existing browser store with optional campaign and draft collections, normalizing old records on load to preserve Phase 1 data; pure CSV, qualification, and template logic lives in phase2.ts for testability and future migration.
-- CSV parsing uses Papa Parse, with reviewed column mappings, explicit authorization for B2C imports, and duplicate-email detection; live business search uses the connected Google Maps provider; no remote website audit is connected.
-- Navigation follows four business workflow tabs: Lead Finder, Prospects, Outreach & Pipeline, Settings. Lead Finder combines catalog targeting, audience selection, live search and campaign/CSV sourcing; client profile and workspace access belong in Settings to avoid duplicate tools. Legacy audiences/industries/showcase/internal URLs redirect without deleting stored data; existing sample links remain readable, but sample creation is retired.
-- AI Business Matchmaker: `recommendMatch` server fn (src/lib/legeseb/matchmaker.functions.ts) calls the AI Gateway SDK with a strict JSON schema; `cleanMatch` (matchmaker.ts) constrains output to real themes and caps lists, so the UI never shows unsupported options.
-- `.env` holds only publishable client keys and stays tracked; removing it breaks the app's backend connection.
-- Real lead search: `searchLeads` (leadSearch.functions.ts) calls Google Maps Places Text Search via the connector gateway, requires sign-in and caps 20 results, so the paid API is never an open public proxy; results become "Connected provider" prospects only when the user saves them.
-- Prospect progress uses the workspace's ordered stages and existing `moveProspect` store updates; colors cycle by stage position through semantic CSS tokens so renamed/custom stages stay supported without implying automated outreach or reply tracking.
+- **Independent MI Academy data model:** All internal sales intelligence data lives in MI-specific tables (`mi_leads`, `mi_lead_activities`, `mi_search_sessions`, `mi_settings`, `user_roles`) inside the project's independent Lovable Cloud database, protected by authenticated RLS and explicit `GRANT`s with zero `anon` access.
+- **Controlled search & AI spend:** Prospect Discovery (`src/lib/mi/discovery.functions.ts`) executes Tavily live search (`TAVILY_API_KEY` server secret) only on user action (capped at 10 results, default 5) and falls back to clearly labelled `DEMO DATA` when unconfigured; AI Qualification (`src/lib/mi/qualify.functions.ts`) runs strictly on demand via `@lovable.dev/ai-gateway` with a strict JSON schema separating verified public evidence from AI conclusions.
+- **Human-in-the-loop control:** Lead approval (`approveLeadForFollowup`) records approving staff email, timestamp, and an audit entry in `mi_lead_activities` without sending any automated emails, messages, or calls.
+- **Duplicate prevention:** `findDuplicateLead` (`src/lib/mi/constants.ts`) matches on normalized company domain or normalized company name before insert so existing records are opened instead of overwritten.
+- **Navigation & auth boundary:** All internal routes (`/`, `/discovery`, `/pipeline`, `/activity`, `/settings`) guard access via `beforeLoad` redirecting unauthenticated users to `/auth`.

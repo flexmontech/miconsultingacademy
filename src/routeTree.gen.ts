@@ -10,33 +10,21 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
-import { Route as AudiencesRouteImport } from './routes/audiences'
+import { Route as ActivityRouteImport } from './routes/activity'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DiscoveryRouteImport } from './routes/discovery'
-import { Route as IndustriesRouteImport } from './routes/industries'
-import { Route as InternalRouteImport } from './routes/internal'
 import { Route as PipelineRouteImport } from './routes/pipeline'
 import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as ShowcaseRouteImport } from './routes/showcase'
-import { Route as AuthenticatedWorkspacesRouteImport } from './routes/_authenticated/workspaces'
-import { Route as ProspectsIndexRouteImport } from './routes/prospects.index'
-import { Route as ProspectsIdRouteImport } from './routes/prospects.$id'
-import { Route as SampleIdRouteImport } from './routes/sample.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AudiencesRoute = AudiencesRouteImport.update({
-  id: '/audiences',
-  path: '/audiences',
+const ActivityRoute = ActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -54,16 +42,6 @@ const DiscoveryRoute = DiscoveryRouteImport.update({
   path: '/discovery',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndustriesRoute = IndustriesRouteImport.update({
-  id: '/industries',
-  path: '/industries',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InternalRoute = InternalRouteImport.update({
-  id: '/internal',
-  path: '/internal',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PipelineRoute = PipelineRouteImport.update({
   id: '/pipeline',
   path: '/pipeline',
@@ -74,149 +52,73 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ShowcaseRoute = ShowcaseRouteImport.update({
-  id: '/showcase',
-  path: '/showcase',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedWorkspacesRoute = AuthenticatedWorkspacesRouteImport.update({
-  id: '/workspaces',
-  path: '/workspaces',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const ProspectsIndexRoute = ProspectsIndexRouteImport.update({
-  id: '/prospects/',
-  path: '/prospects/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProspectsIdRoute = ProspectsIdRouteImport.update({
-  id: '/prospects/$id',
-  path: '/prospects/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SampleIdRoute = SampleIdRouteImport.update({
-  id: '/sample/$id',
-  path: '/sample/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/audiences': typeof AudiencesRoute
+  '/activity': typeof ActivityRoute
   '/auth': typeof AuthRoute
   '/dashboard': typeof DashboardRoute
   '/discovery': typeof DiscoveryRoute
-  '/industries': typeof IndustriesRoute
-  '/internal': typeof InternalRoute
   '/pipeline': typeof PipelineRoute
   '/settings': typeof SettingsRoute
-  '/showcase': typeof ShowcaseRoute
-  '/workspaces': typeof AuthenticatedWorkspacesRoute
-  '/prospects/$id': typeof ProspectsIdRoute
-  '/sample/$id': typeof SampleIdRoute
-  '/prospects/': typeof ProspectsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/audiences': typeof AudiencesRoute
+  '/activity': typeof ActivityRoute
   '/auth': typeof AuthRoute
   '/dashboard': typeof DashboardRoute
   '/discovery': typeof DiscoveryRoute
-  '/industries': typeof IndustriesRoute
-  '/internal': typeof InternalRoute
   '/pipeline': typeof PipelineRoute
   '/settings': typeof SettingsRoute
-  '/showcase': typeof ShowcaseRoute
-  '/workspaces': typeof AuthenticatedWorkspacesRoute
-  '/prospects/$id': typeof ProspectsIdRoute
-  '/sample/$id': typeof SampleIdRoute
-  '/prospects': typeof ProspectsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
-  '/audiences': typeof AudiencesRoute
+  '/activity': typeof ActivityRoute
   '/auth': typeof AuthRoute
   '/dashboard': typeof DashboardRoute
   '/discovery': typeof DiscoveryRoute
-  '/industries': typeof IndustriesRoute
-  '/internal': typeof InternalRoute
   '/pipeline': typeof PipelineRoute
   '/settings': typeof SettingsRoute
-  '/showcase': typeof ShowcaseRoute
-  '/_authenticated/workspaces': typeof AuthenticatedWorkspacesRoute
-  '/prospects/$id': typeof ProspectsIdRoute
-  '/sample/$id': typeof SampleIdRoute
-  '/prospects/': typeof ProspectsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/audiences'
+    | '/activity'
     | '/auth'
     | '/dashboard'
     | '/discovery'
-    | '/industries'
-    | '/internal'
     | '/pipeline'
     | '/settings'
-    | '/showcase'
-    | '/workspaces'
-    | '/prospects/$id'
-    | '/sample/$id'
-    | '/prospects/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/audiences'
+    | '/activity'
     | '/auth'
     | '/dashboard'
     | '/discovery'
-    | '/industries'
-    | '/internal'
     | '/pipeline'
     | '/settings'
-    | '/showcase'
-    | '/workspaces'
-    | '/prospects/$id'
-    | '/sample/$id'
-    | '/prospects'
   id:
     | '__root__'
     | '/'
-    | '/_authenticated'
-    | '/audiences'
+    | '/activity'
     | '/auth'
     | '/dashboard'
     | '/discovery'
-    | '/industries'
-    | '/internal'
     | '/pipeline'
     | '/settings'
-    | '/showcase'
-    | '/_authenticated/workspaces'
-    | '/prospects/$id'
-    | '/sample/$id'
-    | '/prospects/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
-  AudiencesRoute: typeof AudiencesRoute
+  ActivityRoute: typeof ActivityRoute
   AuthRoute: typeof AuthRoute
   DashboardRoute: typeof DashboardRoute
   DiscoveryRoute: typeof DiscoveryRoute
-  IndustriesRoute: typeof IndustriesRoute
-  InternalRoute: typeof InternalRoute
   PipelineRoute: typeof PipelineRoute
   SettingsRoute: typeof SettingsRoute
-  ShowcaseRoute: typeof ShowcaseRoute
-  ProspectsIdRoute: typeof ProspectsIdRoute
-  SampleIdRoute: typeof SampleIdRoute
-  ProspectsIndexRoute: typeof ProspectsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -228,18 +130,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated': {
-      id: '/_authenticated'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/audiences': {
-      id: '/audiences'
-      path: '/audiences'
-      fullPath: '/audiences'
-      preLoaderRoute: typeof AudiencesRouteImport
+    '/activity': {
+      id: '/activity'
+      path: '/activity'
+      fullPath: '/activity'
+      preLoaderRoute: typeof ActivityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -263,20 +158,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DiscoveryRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/industries': {
-      id: '/industries'
-      path: '/industries'
-      fullPath: '/industries'
-      preLoaderRoute: typeof IndustriesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/internal': {
-      id: '/internal'
-      path: '/internal'
-      fullPath: '/internal'
-      preLoaderRoute: typeof InternalRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/pipeline': {
       id: '/pipeline'
       path: '/pipeline'
@@ -291,81 +172,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/showcase': {
-      id: '/showcase'
-      path: '/showcase'
-      fullPath: '/showcase'
-      preLoaderRoute: typeof ShowcaseRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/workspaces': {
-      id: '/_authenticated/workspaces'
-      path: '/workspaces'
-      fullPath: '/workspaces'
-      preLoaderRoute: typeof AuthenticatedWorkspacesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/prospects/': {
-      id: '/prospects/'
-      path: '/prospects'
-      fullPath: '/prospects/'
-      preLoaderRoute: typeof ProspectsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/prospects/$id': {
-      id: '/prospects/$id'
-      path: '/prospects/$id'
-      fullPath: '/prospects/$id'
-      preLoaderRoute: typeof ProspectsIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sample/$id': {
-      id: '/sample/$id'
-      path: '/sample/$id'
-      fullPath: '/sample/$id'
-      preLoaderRoute: typeof SampleIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
-interface AuthenticatedRouteRouteChildren {
-  AuthenticatedWorkspacesRoute: typeof AuthenticatedWorkspacesRoute
-}
-
-const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedWorkspacesRoute: AuthenticatedWorkspacesRoute,
-}
-
-const AuthenticatedRouteRouteWithChildren =
-  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
-  AudiencesRoute: AudiencesRoute,
+  ActivityRoute: ActivityRoute,
   AuthRoute: AuthRoute,
   DashboardRoute: DashboardRoute,
   DiscoveryRoute: DiscoveryRoute,
-  IndustriesRoute: IndustriesRoute,
-  InternalRoute: InternalRoute,
   PipelineRoute: PipelineRoute,
   SettingsRoute: SettingsRoute,
-  ShowcaseRoute: ShowcaseRoute,
-  ProspectsIdRoute: ProspectsIdRoute,
-  SampleIdRoute: SampleIdRoute,
-  ProspectsIndexRoute: ProspectsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
