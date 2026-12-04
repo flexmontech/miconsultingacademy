@@ -15,6 +15,13 @@
       "when": 1796420318046,
       "tag": "0001_temporary_demo_open_access",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796423425621,
+      "tag": "0002_lead_contacts_and_followup",
+      "breakpoints": true
     }
   ]
 }

@@ -167,3 +167,21 @@
     0 2px 0 oklch(0.28 0.09 255),
     0 4px 10px oklch(0.10 0.05 256 / 0.45);
 }
+
+/* Photographic entry: a restrained scrim preserves readable foreground copy. */
+:root {
+  --entry-shade: oklch(0.15 0.02 250 / 0.72);
+  --entry-clear: oklch(0.15 0.02 250 / 0);
+}
+.demo-photo-shade {
+  background: linear-gradient(0deg, var(--entry-shade), var(--entry-clear) 80%);
+}
+.demo-background { object-position: 38% center; }
+@media (min-width: 1024px) {
+  .demo-entrance { min-height: 690px; }
+  .demo-background { object-position: center center; }
+}
+@media (max-width: 639px) {
+  .demo-entrance { min-height: 810px; }
+  .demo-background { object-position: 35% center; }
+}

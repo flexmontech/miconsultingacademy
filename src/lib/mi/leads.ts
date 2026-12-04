@@ -119,6 +119,14 @@ export async function updateLeadFields(
     assigned_owner?: string;
     ai_priority?: PriorityLevel;
     suggested_programme?: string;
+    contact_name?: string | null;
+    contact_job_title?: string | null;
+    contact_email?: string | null;
+    contact_phone?: string | null;
+    contact_source_url?: string | null;
+    follow_up_at?: string | null;
+    email_subject?: string | null;
+    email_body?: string | null;
   },
   previousStatus?: string,
 ): Promise<MiLeadRow> {
@@ -140,6 +148,16 @@ export async function updateLeadFields(
       author_id: actor.id,
       author_email: actor.email,
     });
+  }
+  if ("contact_email" in updates || "follow_up_at" in updates || "email_body" in updates) {
+    const { error: activityError } = await supabase.from("mi_lead_activities").insert({
+      lead_id: leadId,
+      activity_type: "note",
+      content: "Contact details, follow-up reminder and email draft updated by staff. No communication sent.",
+      author_id: actor.id,
+      author_email: actor.email,
+    });
+    if (activityError) throw activityError;
   }
   return data;
 }

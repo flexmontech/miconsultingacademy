@@ -19,6 +19,7 @@ import {
 } from "@/lib/mi/leads";
 import { assessProspect } from "@/lib/mi/qualify.functions";
 import { AssessmentPanel, PriorityBadge } from "./AssessmentPanel";
+import { LeadOutreach } from "./LeadOutreach";
 
 interface LeadDetailDialogProps {
   lead: MiLeadRow | null;
@@ -203,6 +204,8 @@ export function LeadDetailDialog({ lead, open, onOpenChange, onLeadUpdated }: Le
               )}
             </div>
           </div>
+
+          <LeadOutreach lead={lead} onUpdated={onLeadUpdated} />
 
           <div className="space-y-2 rounded-lg border border-border bg-card p-4 text-sm">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Public Evidence & Sources</p>

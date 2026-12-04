@@ -10,8 +10,9 @@
 <!-- LOVABLE:END -->
 
 ## Architecture
-- **Independent MI Academy data model:** All internal sales intelligence data lives in MI-specific tables (`mi_leads`, `mi_lead_activities`, `mi_search_sessions`, `mi_settings`, `user_roles`) inside the project's independent Lovable Cloud database, protected by authenticated RLS and explicit `GRANT`s with zero `anon` access.
+- **Independent MI Academy data model:** All internal sales intelligence data lives in MI-specific tables (`mi_leads`, `mi_lead_activities`, `mi_search_sessions`, `mi_settings`, `user_roles`) inside the project's independent Lovable Cloud database, protected by RLS and explicit grants; temporary `demo_open_*` policies permit demo access and must be removed before real client contact data is used.
 - **Controlled search & AI spend:** Prospect Discovery (`src/lib/mi/discovery.functions.ts`) executes Tavily live search (`TAVILY_API_KEY` server secret) only on user action (capped at 10 results, default 5) and falls back to clearly labelled `DEMO DATA` when unconfigured; AI Qualification (`src/lib/mi/qualify.functions.ts`) runs strictly on demand via `@lovable.dev/ai-gateway` with a strict JSON schema separating verified public evidence from AI conclusions.
 - **Human-in-the-loop control:** Lead approval (`approveLeadForFollowup`) records approving staff email, timestamp, and an audit entry in `mi_lead_activities` without sending any automated emails, messages, or calls.
 - **Duplicate prevention:** `findDuplicateLead` (`src/lib/mi/constants.ts`) matches on normalized company domain or normalized company name before insert so existing records are opened instead of overwritten.
-- **Navigation & auth boundary:** All internal routes (`/`, `/discovery`, `/pipeline`, `/activity`, `/settings`) guard access via `beforeLoad` redirecting unauthenticated users to `/auth`.
+- **Navigation & demo entry:** `/` opens `/auth`; internal pages use a session-only demo-entry flag while `REQUIRE_AUTH` is false, and real authentication when true. The flag is presentation only, not security; never store submitted demo passwords or treat them as authenticated identities.
+- **Sales workspace:** Contact details, manual email drafts and follow-up timestamps persist on leads; reminders derive from open leads, and outgoing email uses a reviewed mailto link rather than an automatic sender.

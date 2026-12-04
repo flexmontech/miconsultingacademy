@@ -64,10 +64,18 @@ export type Database = {
           approved_for_followup: boolean
           assigned_owner: string | null
           company_name: string
+          contact_email: string | null
+          contact_job_title: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          contact_source_url: string | null
           country: string
           created_at: string
           created_by: string
           discovery_date: string
+          email_body: string | null
+          email_subject: string | null
+          follow_up_at: string | null
           id: string
           industry: string
           is_demo: boolean
@@ -90,10 +98,18 @@ export type Database = {
           approved_for_followup?: boolean
           assigned_owner?: string | null
           company_name: string
+          contact_email?: string | null
+          contact_job_title?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          contact_source_url?: string | null
           country: string
           created_at?: string
           created_by: string
           discovery_date?: string
+          email_body?: string | null
+          email_subject?: string | null
+          follow_up_at?: string | null
           id?: string
           industry: string
           is_demo?: boolean
@@ -115,10 +131,18 @@ export type Database = {
           approved_for_followup?: boolean
           assigned_owner?: string | null
           company_name?: string
+          contact_email?: string | null
+          contact_job_title?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          contact_source_url?: string | null
           country?: string
           created_at?: string
           created_by?: string
           discovery_date?: string
+          email_body?: string | null
+          email_subject?: string | null
+          follow_up_at?: string | null
           id?: string
           industry?: string
           is_demo?: boolean

@@ -1,3 +1,4 @@
+import { hasDemoEntry } from "@/lib/mi/demo-session";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,7 +11,10 @@ import { LeadDetailDialog } from "@/components/mi/LeadDetailDialog";
 export const Route = createFileRoute("/activity")({
   ssr: false,
   beforeLoad: async () => {
-    if (!REQUIRE_AUTH) return;
+    if (!REQUIRE_AUTH) {
+      if (!hasDemoEntry()) throw redirect({ to: "/auth" });
+      return;
+    }
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/auth" });
   },

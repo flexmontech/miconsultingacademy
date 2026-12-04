@@ -6,10 +6,11 @@ import { REQUIRE_AUTH } from "@/lib/mi/constants";
 import { fetchCurrentUserRole, fetchSettings, type MiSettingsRow } from "@/lib/mi/leads";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { leaveDemo } from "@/lib/mi/demo-session";
 import miLogo from "@/assets/mi-logo.png.asset.json";
 
 const NAV = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/discovery", label: "Prospect Discovery", icon: Search },
   { to: "/pipeline", label: "Lead Pipeline", icon: KanbanSquare },
   { to: "/activity", label: "Activity / Notes", icon: ClipboardList },
@@ -61,41 +62,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   async function handleSignOut() {
-    await supabase.auth.signOut();
-    await nav({ to: "/auth" });
+    leaveDemo();
+    if (REQUIRE_AUTH) await supabase.auth.signOut();
+    await nav({ to: "/auth", replace: true });
   }
 
-  if (isAuthPage) {
-    return (
-      <div className="flex min-h-screen flex-col bg-background">
-        <header className="border-b border-sidebar-border bg-sidebar px-6 py-4 text-sidebar-foreground">
-          <div className="mx-auto flex max-w-7xl items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <img
-                src={miLogo.url}
-                alt="MI Consulting Academy"
-                className="brand-badge-3d h-9 w-auto shrink-0 rounded-lg sm:h-10"
-              />
-              <div>
-                <p className="brand-title-3d text-base font-extrabold leading-tight tracking-wide text-sidebar-foreground sm:text-lg">MI Academy Sales Intelligence</p>
-                <p className="text-[11px] text-sidebar-foreground/75">MI Consulting Academy · Internal B2B Platform</p>
-              </div>
-            </div>
-          </div>
-        </header>
-        <main className="flex flex-1 items-center justify-center px-4 py-12">{children}</main>
-        <footer className="border-t border-border bg-card px-6 py-4 text-center text-xs text-muted-foreground">
-          MI Academy Sales Intelligence · Internal Corporate Business Development Tool · Human-managed outreach only
-        </footer>
-      </div>
-    );
-  }
+  if (isAuthPage || path === "/") return <>{children}</>;
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="sticky top-0 z-30 border-b border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xs">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 md:px-6">
-          <Link to="/" className="flex min-w-0 items-center gap-2.5">
+          <Link to="/dashboard" className="flex min-w-0 flex-1 items-center gap-2.5 lg:flex-initial">
             <img
               src={miLogo.url}
               alt="MI Consulting Academy"
@@ -112,7 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={to}
                 to={to}
-                activeOptions={{ exact: to === "/" }}
+                activeOptions={{ exact: to === "/dashboard" }}
                 activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground font-medium" }}
                 className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-2 text-sm text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
               >
@@ -122,7 +100,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {userEmail && (
               <div className="hidden items-center gap-2 md:flex">
                 <Badge variant="outline" className="whitespace-nowrap border-sidebar-foreground/30 text-[11px] font-normal text-sidebar-foreground">
@@ -147,9 +125,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link to="/auth">Sign in</Link>
               </Button>
             ) : (
-              <Badge variant="outline" className="whitespace-nowrap border-sidebar-foreground/30 text-[11px] font-normal text-sidebar-foreground">
-                Demo Access
-              </Badge>
+              <div className="flex shrink-0 items-center gap-2"><Badge variant="outline" className="hidden border-sidebar-foreground/30 text-sidebar-foreground sm:inline-flex">Demo Access</Badge><Button aria-label="Exit demo" title="Exit demo" size="sm" variant="ghost" onClick={handleSignOut} className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"><LogOut className="h-4 w-4" /><span className="hidden sm:inline">Exit demo</span></Button></div>
             )}
           </div>
         </div>
@@ -159,7 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               key={to}
               to={to}
-              activeOptions={{ exact: to === "/" }}
+              activeOptions={{ exact: to === "/dashboard" }}
               activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground font-medium" }}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs text-sidebar-foreground/85 hover:bg-sidebar-accent/70"
             >

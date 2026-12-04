@@ -1,5 +1,10 @@
 # Roadmap
 
+- [x] Add saved contact details, editable email drafts and manual email/phone links
+- [x] Add follow-up dates and dashboard reminders
+- [x] Make the photographic demo sign-in the default entry, accepting any non-empty details
+- [x] Verify saved-lead workflow, demo entry, tests and phone/desktop layouts
+
 - [x] Extract clean company names and readable bulleted evidence in Prospect Discovery
 - [x] Redesign Prospect Discovery cards for crisp readability on mobile and desktop
 - [x] Add colorful, cohesive box/square theme tokens across Dashboard, Discovery, and Pipeline

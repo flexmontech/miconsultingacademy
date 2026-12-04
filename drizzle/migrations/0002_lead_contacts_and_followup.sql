@@ -1,0 +1,1 @@
+ALTER TABLE public.mi_leads ADD COLUMN contact_name text, ADD COLUMN contact_job_title text, ADD COLUMN contact_email text, ADD COLUMN contact_phone text, ADD COLUMN contact_source_url text, ADD COLUMN follow_up_at timestamptz, ADD COLUMN email_subject text, ADD COLUMN email_body text;
