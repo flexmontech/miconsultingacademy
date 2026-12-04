@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { REQUIRE_AUTH } from "@/lib/mi/constants";
 import { fetchLeadActivities, fetchLeads, type MiActivityRow, type MiLeadRow } from "@/lib/mi/leads";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,7 @@ import { LeadDetailDialog } from "@/components/mi/LeadDetailDialog";
 export const Route = createFileRoute("/activity")({
   ssr: false,
   beforeLoad: async () => {
+    if (!REQUIRE_AUTH) return;
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/auth" });
   },

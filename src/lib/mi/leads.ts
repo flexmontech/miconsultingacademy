@@ -1,13 +1,27 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
 import {
+  DEMO_SESSION_EMAIL,
+  DEMO_SESSION_USER_ID,
   findDuplicateLead,
   normalizeDomain,
+  REQUIRE_AUTH,
   type DiscoveryResult,
   type PriorityLevel,
   type QualificationSummary,
   type SalesStatus,
 } from "./constants";
+
+async function resolveActor(actionError: string): Promise<{ id: string; email: string }> {
+  const { data: userRes } = await supabase.auth.getUser();
+  if (userRes.user) {
+    return { id: userRes.user.id, email: userRes.user.email ?? "MI Staff" };
+  }
+  if (!REQUIRE_AUTH) {
+    return { id: DEMO_SESSION_USER_ID, email: DEMO_SESSION_EMAIL };
+  }
+  throw new Error(actionError);
+}
 
 export type MiLeadRow = Database["public"]["Tables"]["mi_leads"]["Row"];
 export type MiActivityRow = Database["public"]["Tables"]["mi_lead_activities"]["Row"];
@@ -50,9 +64,7 @@ export async function saveProspectAsLead(
   initialStatus: SalesStatus = "New",
   assessment?: QualificationSummary | null,
 ): Promise<{ lead: MiLeadRow; duplicate: boolean }> {
-  const { data: userRes } = await supabase.auth.getUser();
-  const user = userRes.user;
-  if (!user) throw new Error("Please sign in to save prospects.");
+  const actor = await resolveActor("Please sign in to save prospects.");
 
   const existing = await fetchLeads();
   const match = findDuplicateLead(existing, {
@@ -80,9 +92,9 @@ export async function saveProspectAsLead(
       source_urls: prospect.sourceUrl ? [prospect.sourceUrl] : [],
       qualification_summary: (assessment ?? null) as unknown as Json,
       sales_status: initialStatus,
-      assigned_owner: user.email ?? "",
+      assigned_owner: actor.email,
       is_demo: prospect.isDemo,
-      created_by: user.id,
+      created_by: actor.id,
     })
     .select()
     .single();
@@ -93,8 +105,8 @@ export async function saveProspectAsLead(
     lead_id: inserted.id,
     activity_type: "created",
     content: `Saved ${prospect.isDemo ? "(DEMO DATA) " : ""}prospect to pipeline with status "${initialStatus}".`,
-    author_id: user.id,
-    author_email: user.email ?? null,
+    author_id: actor.id,
+    author_email: actor.email,
   });
 
   return { lead: inserted, duplicate: false };
@@ -110,9 +122,7 @@ export async function updateLeadFields(
   },
   previousStatus?: string,
 ): Promise<MiLeadRow> {
-  const { data: userRes } = await supabase.auth.getUser();
-  const user = userRes.user;
-  if (!user) throw new Error("Please sign in to update leads.");
+  const actor = await resolveActor("Please sign in to update leads.");
 
   const { data, error } = await supabase
     .from("mi_leads")
@@ -127,8 +137,8 @@ export async function updateLeadFields(
       lead_id: leadId,
       activity_type: "status_change",
       content: `Updated sales status from "${previousStatus ?? "Unknown"}" to "${updates.sales_status}".`,
-      author_id: user.id,
-      author_email: user.email ?? null,
+      author_id: actor.id,
+      author_email: actor.email,
     });
   }
   return data;
@@ -138,9 +148,7 @@ export async function saveLeadAssessment(
   leadId: string,
   assessment: QualificationSummary,
 ): Promise<MiLeadRow> {
-  const { data: userRes } = await supabase.auth.getUser();
-  const user = userRes.user;
-  if (!user) throw new Error("Please sign in to save assessments.");
+  const actor = await resolveActor("Please sign in to save assessments.");
 
   const { data, error } = await supabase
     .from("mi_leads")
@@ -160,23 +168,21 @@ export async function saveLeadAssessment(
     lead_id: leadId,
     activity_type: "assessment",
     content: `AI Sales Agent assessment completed. Recommended priority: ${assessment.priority} (${assessment.suggestedProgramme}).`,
-    author_id: user.id,
-    author_email: user.email ?? null,
+    author_id: actor.id,
+    author_email: actor.email,
   });
   return data;
 }
 
 export async function approveLeadForFollowup(leadId: string): Promise<MiLeadRow> {
-  const { data: userRes } = await supabase.auth.getUser();
-  const user = userRes.user;
-  if (!user) throw new Error("Please sign in to approve follow-up.");
+  const actor = await resolveActor("Please sign in to approve follow-up.");
 
   const now = new Date().toISOString();
   const { data, error } = await supabase
     .from("mi_leads")
     .update({
       approved_for_followup: true,
-      approved_by_email: user.email ?? "MI Staff",
+      approved_by_email: actor.email,
       approved_at: now,
       updated_at: now,
     })
@@ -188,9 +194,9 @@ export async function approveLeadForFollowup(leadId: string): Promise<MiLeadRow>
   await supabase.from("mi_lead_activities").insert({
     lead_id: leadId,
     activity_type: "approval",
-    content: `Human approval recorded for sales follow-up by ${user.email ?? "MI Staff"}. No automated communication sent.`,
-    author_id: user.id,
-    author_email: user.email ?? null,
+    content: `Human approval recorded for sales follow-up by ${actor.email}. No automated communication sent.`,
+    author_id: actor.id,
+    author_email: actor.email,
   });
   return data;
 }
@@ -198,9 +204,7 @@ export async function approveLeadForFollowup(leadId: string): Promise<MiLeadRow>
 export async function addLeadNote(leadId: string, note: string): Promise<MiActivityRow> {
   const trimmed = note.trim();
   if (!trimmed) throw new Error("Note cannot be empty.");
-  const { data: userRes } = await supabase.auth.getUser();
-  const user = userRes.user;
-  if (!user) throw new Error("Please sign in to add notes.");
+  const actor = await resolveActor("Please sign in to add notes.");
 
   const { data, error } = await supabase
     .from("mi_lead_activities")
@@ -208,8 +212,8 @@ export async function addLeadNote(leadId: string, note: string): Promise<MiActiv
       lead_id: leadId,
       activity_type: "note",
       content: trimmed,
-      author_id: user.id,
-      author_email: user.email ?? null,
+      author_id: actor.id,
+      author_email: actor.email,
     })
     .select()
     .single();

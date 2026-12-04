@@ -1,3 +1,8 @@
+// Temporary demo toggle: set to true and restore RLS/auth middleware after the client demo.
+export const REQUIRE_AUTH = false;
+export const DEMO_SESSION_USER_ID = "00000000-0000-0000-0000-000000000000";
+export const DEMO_SESSION_EMAIL = "demo@miconsulting-academy.com";
+
 export const MARKETS = [
   "United Kingdom",
   "United States",

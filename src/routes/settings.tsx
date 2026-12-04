@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, KeyRound, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { REQUIRE_AUTH } from "@/lib/mi/constants";
 import { getSearchConfig } from "@/lib/mi/discovery.functions";
 import { fetchCurrentUserRole, fetchSettings, removeDemoLeads, updateSettings } from "@/lib/mi/leads";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 export const Route = createFileRoute("/settings")({
   ssr: false,
   beforeLoad: async () => {
+    if (!REQUIRE_AUTH) return;
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/auth" });
   },
@@ -98,7 +100,7 @@ function SettingsPage() {
           <CardContent className="space-y-3 text-sm">
             <div className="flex items-center justify-between border-b border-border pb-2">
               <span className="text-muted-foreground">Signed-in user</span>
-              <span className="font-medium text-foreground">{email || "Loading..."}</span>
+              <span className="font-medium text-foreground">{email || (REQUIRE_AUTH ? "Loading..." : "Open Demo Access (sign-in paused)")}</span>
             </div>
             <div className="flex items-center justify-between border-b border-border pb-2">
               <span className="text-muted-foreground">Assigned role</span>

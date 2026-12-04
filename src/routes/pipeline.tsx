@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
   PRIORITIES,
+  REQUIRE_AUTH,
   SALES_STATUSES,
   TARGET_INDUSTRIES,
   TRAINING_PROGRAMMES,
@@ -22,6 +23,7 @@ import { LeadDetailDialog } from "@/components/mi/LeadDetailDialog";
 export const Route = createFileRoute("/pipeline")({
   ssr: false,
   beforeLoad: async () => {
+    if (!REQUIRE_AUTH) return;
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/auth" });
   },

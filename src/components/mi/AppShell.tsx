@@ -2,6 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { LayoutDashboard, Search, KanbanSquare, ClipboardList, Settings, LogOut, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { REQUIRE_AUTH } from "@/lib/mi/constants";
 import { fetchCurrentUserRole, fetchSettings, type MiSettingsRow } from "@/lib/mi/leads";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -38,7 +39,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         setRole(r);
         setSettings(s);
       } else {
-        setSettings(null);
+        const s = await fetchSettings().catch(() => null);
+        if (!active) return;
+        setSettings(s);
       }
     }
     void loadSession();
@@ -47,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       if (session?.user) {
         void loadSession();
       } else {
-        setSettings(null);
+        void fetchSettings().then((s) => { if (active) setSettings(s); }).catch(() => {});
       }
     });
     return () => {
@@ -132,10 +135,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <LogOut className="h-4 w-4" />
                 <span className="hidden sm:inline">Sign out</span>
               </Button>
-            ) : (
+            ) : REQUIRE_AUTH ? (
               <Button asChild size="sm" variant="secondary">
                 <Link to="/auth">Sign in</Link>
               </Button>
+            ) : (
+              <Badge variant="outline" className="whitespace-nowrap border-sidebar-foreground/30 text-[11px] font-normal text-sidebar-foreground">
+                Demo Access
+              </Badge>
             )}
           </div>
         </div>

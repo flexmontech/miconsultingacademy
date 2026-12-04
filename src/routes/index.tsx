@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowRight, KanbanSquare, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { REQUIRE_AUTH } from "@/lib/mi/constants";
 import { fetchLeadActivities, fetchLeads, type MiActivityRow, type MiLeadRow } from "@/lib/mi/leads";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +13,7 @@ import { LeadDetailDialog } from "@/components/mi/LeadDetailDialog";
 export const Route = createFileRoute("/")({
   ssr: false,
   beforeLoad: async () => {
+    if (!REQUIRE_AUTH) return;
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/auth" });
   },

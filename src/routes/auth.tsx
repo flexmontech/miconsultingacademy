@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
+import { REQUIRE_AUTH } from "@/lib/mi/constants";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -28,6 +29,10 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (!REQUIRE_AUTH) {
+      nav({ to: "/", replace: true });
+      return;
+    }
     supabase.auth.getUser().then(({ data }) => { if (data.user) nav({ to: "/", replace: true }); });
   }, [nav]);
 

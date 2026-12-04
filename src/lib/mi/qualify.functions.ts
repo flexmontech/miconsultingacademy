@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { TRAINING_PROGRAMMES, type QualificationSummary } from "./constants";
 
 const AssessInput = z.object({
@@ -50,7 +49,6 @@ const ASSESSMENT_SCHEMA = {
 } as const;
 
 export const assessProspect = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((input) => AssessInput.parse(input))
   .handler(async ({ data }): Promise<{ assessment: QualificationSummary | null; error?: string }> => {
     try {

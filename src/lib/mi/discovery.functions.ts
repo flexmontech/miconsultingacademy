@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabase } from "@/integrations/supabase/client";
 import {
   DEMO_PROSPECTS,
+  DEMO_SESSION_USER_ID,
   MARKETS,
   TRAINING_PROGRAMMES,
   type CountryOption,
@@ -71,16 +72,14 @@ function inferPriorityAndProgramme(text: string, selectedProgrammes: string[]): 
 }
 
 export const getSearchConfig = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
   .handler(async () => {
     const key = process.env["TAVILY_API_KEY"];
     return { tavilyConfigured: Boolean(key && key.trim().length > 0) };
   });
 
 export const searchProspects = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((input) => SearchInput.parse(input))
-  .handler(async ({ data, context }): Promise<{
+  .handler(async ({ data }): Promise<{
     mode: "live" | "demo";
     results: DiscoveryResult[];
     notice?: string;
@@ -107,7 +106,7 @@ export const searchProspects = createServerFn({ method: "POST" })
         dateSearched: nowIso,
       }));
 
-      await context.supabase.from("mi_search_sessions").insert({
+      await supabase.from("mi_search_sessions").insert({
         market: data.market,
         industries: data.industries,
         programmes: data.programmes,
@@ -115,8 +114,8 @@ export const searchProspects = createServerFn({ method: "POST" })
         max_results: data.maxResults,
         mode: "demo",
         result_count: results.length,
-        created_by: context.userId,
-      });
+        created_by: DEMO_SESSION_USER_ID,
+      }).then(() => {}, () => {});
 
       return {
         mode: "demo",
@@ -195,7 +194,7 @@ export const searchProspects = createServerFn({ method: "POST" })
         };
       });
 
-      await context.supabase.from("mi_search_sessions").insert({
+      await supabase.from("mi_search_sessions").insert({
         market: data.market,
         industries: data.industries,
         programmes: data.programmes,
@@ -203,8 +202,8 @@ export const searchProspects = createServerFn({ method: "POST" })
         max_results: data.maxResults,
         mode: "live",
         result_count: results.length,
-        created_by: context.userId,
-      });
+        created_by: DEMO_SESSION_USER_ID,
+      }).then(() => {}, () => {});
 
       return { mode: "live", results };
     } catch (err) {

@@ -8,6 +8,13 @@
       "when": 1796419191346,
       "tag": "0000_create_mi_academy_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796420318046,
+      "tag": "0001_temporary_demo_open_access",
+      "breakpoints": true
     }
   ]
 }
