@@ -104,7 +104,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 to={to}
                 activeOptions={{ exact: to === "/" }}
                 activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground font-medium" }}
-                className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-2 text-sm text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
               >
                 <Icon className="h-4 w-4" />
                 {label}
@@ -115,7 +115,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2">
             {userEmail && (
               <div className="hidden items-center gap-2 md:flex">
-                <Badge variant="outline" className="border-sidebar-foreground/30 text-[11px] font-normal text-sidebar-foreground">
+                <Badge variant="outline" className="whitespace-nowrap border-sidebar-foreground/30 text-[11px] font-normal text-sidebar-foreground">
                   <ShieldCheck className="mr-1 h-3 w-3" />
                   {role === "admin" ? "Admin" : "Sales User"}
                 </Badge>
