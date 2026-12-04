@@ -70,9 +70,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="border-b border-sidebar-border bg-sidebar px-6 py-4 text-sidebar-foreground">
           <div className="mx-auto flex max-w-7xl items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <span className="grid h-8 w-8 place-items-center rounded-md bg-sidebar-primary text-xs font-bold tracking-tight text-sidebar-primary-foreground">MI</span>
+              <span className="brand-badge-3d grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-b from-tile-blue to-primary text-sm font-extrabold tracking-tight text-sidebar-primary-foreground">MI</span>
               <div>
-                <p className="text-sm font-semibold leading-tight">MI Academy Sales Intelligence</p>
+                <p className="brand-title-3d text-base font-extrabold leading-tight tracking-wide text-sidebar-foreground sm:text-lg">MI Academy Sales Intelligence</p>
                 <p className="text-[11px] text-sidebar-foreground/75">MI Consulting Academy · Internal B2B Platform</p>
               </div>
             </div>
@@ -91,11 +91,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xs">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 md:px-6">
           <Link to="/" className="flex min-w-0 items-center gap-2.5">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-sidebar-primary text-xs font-bold tracking-tight text-sidebar-primary-foreground">
+            <span className="brand-badge-3d grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-b from-tile-blue to-primary text-sm font-extrabold tracking-tight text-sidebar-primary-foreground">
               MI
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold leading-tight text-sidebar-foreground">MI Academy Sales Intelligence</p>
+              <p className="brand-title-3d truncate text-base font-extrabold leading-tight tracking-wide text-sidebar-foreground sm:text-lg">MI Academy Sales Intelligence</p>
               <p className="hidden truncate text-[11px] text-sidebar-foreground/75 sm:block">MI Consulting Academy</p>
             </div>
           </Link>

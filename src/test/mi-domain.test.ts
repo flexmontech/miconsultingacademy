@@ -8,6 +8,7 @@ import {
   findDuplicateLead,
   normalizeDomain,
 } from "@/lib/mi/constants";
+import { extractCompanyName, formatEvidenceBullets } from "@/lib/mi/discovery-parser";
 
 describe("MI Academy Sales Intelligence domain rules", () => {
   it("supports the required UK, US, and Both markets", () => {
@@ -53,5 +54,47 @@ describe("MI Academy Sales Intelligence domain rules", () => {
     expect(findDuplicateLead(existing, { companyName: "Turner and Townsend", website: null })).toBeNull();
     expect(findDuplicateLead(existing, { companyName: "  turner & townsend  ", website: null })?.id).toBe("1");
     expect(findDuplicateLead(existing, { companyName: "Jacobs", website: "https://jacobs.com" })).toBeNull();
+  });
+
+  it("extracts real employer names instead of raw job-ad titles", () => {
+    expect(
+      extractCompanyName(
+        "Senior Primavera P6 Planner at Balfour Beatty | LinkedIn",
+        "Join our rail team in London.",
+        "https://www.linkedin.com/jobs/view/12345",
+      ),
+    ).toBe("Balfour Beatty");
+
+    expect(
+      extractCompanyName(
+        "P6 Planner (Warwick) - Costain Group - Reed.co.uk",
+        "Infrastructure planning role using Primavera P6.",
+        "https://www.reed.co.uk/jobs/p6-planner/123",
+      ),
+    ).toBe("Costain Group");
+
+    expect(
+      extractCompanyName(
+        "Current Vacancy | P6 Planner",
+        "Delivering major UK rail programmes.",
+        "https://careers.mace-group.com/jobs/p6-planner",
+      ),
+    ).toBe("Mace Group");
+  });
+
+  it("formats messy scraped snippets into clean readable bullet points", () => {
+    const raw = `
+      ### Apply Now | Sign in
+      **Mace Group** is hiring a Senior Primavera P6 Planner | London • Full-time
+      Lead baseline schedules for major UK rail infrastructure programmes.
+      https://example.com/apply
+      Work closely with PMO and project controls leads across multiple capital projects.
+    `;
+    const bullets = formatEvidenceBullets(raw, 3);
+    expect(bullets.length).toBeGreaterThanOrEqual(2);
+    expect(bullets.length).toBeLessThanOrEqual(3);
+    expect(bullets.join(" ")).not.toContain("###");
+    expect(bullets.join(" ")).not.toContain("**");
+    expect(bullets.join(" ")).not.toContain("https://");
   });
 });

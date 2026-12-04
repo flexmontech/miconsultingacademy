@@ -10,6 +10,7 @@ import {
   type DiscoveryResult,
   type PriorityLevel,
 } from "./constants";
+import { extractCompanyName } from "./discovery-parser";
 
 const SearchInput = z.object({
   market: z.enum(MARKETS),
@@ -35,18 +36,6 @@ function inferCountry(text: string, url: string, market: string): CountryOption 
     return "United Kingdom";
   }
   return "United States";
-}
-
-function inferCompanyName(title: string, url: string): string {
-  const cleanTitle = title.split(/[|\-–—]/)[0]?.trim() ?? "";
-  if (cleanTitle && cleanTitle.length >= 2 && cleanTitle.length <= 70) return cleanTitle;
-  try {
-    const host = new URL(url).hostname.replace(/^www\./, "");
-    const root = host.split(".")[0] ?? host;
-    return root.charAt(0).toUpperCase() + root.slice(1);
-  } catch {
-    return "Not available";
-  }
 }
 
 function inferPriorityAndProgramme(text: string, selectedProgrammes: string[]): { priority: PriorityLevel; programme: string; opportunity: string } {
@@ -179,7 +168,7 @@ export const searchProspects = createServerFn({ method: "POST" })
         const { priority, programme, opportunity } = inferPriorityAndProgramme(`${title} ${snippet}`, data.programmes);
         return {
           id: `live-${Date.now()}-${idx}`,
-          companyName: inferCompanyName(title, url),
+          companyName: extractCompanyName(title, snippet, url),
           country: inferCountry(`${title} ${snippet}`, url, data.market),
           website,
           industry: data.industries[0] ?? "Engineering and energy",

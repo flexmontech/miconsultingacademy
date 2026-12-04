@@ -42,6 +42,17 @@ export const Route = createFileRoute("/pipeline")({
 
 const PRIORITY_RANK: Record<string, number> = { High: 3, Medium: 2, Low: 1 };
 
+const STAGE_BOX_STYLES: Record<SalesStatus, string> = {
+  New: "border-t-4 border-t-tile-blue bg-tile-blue-soft/45",
+  "Under Review": "border-t-4 border-t-tile-indigo bg-tile-indigo-soft/45",
+  Qualified: "border-t-4 border-t-tile-teal bg-tile-teal-soft/45",
+  Shortlisted: "border-t-4 border-t-tile-amber bg-tile-amber-soft/45",
+  Contacted: "border-t-4 border-t-tile-violet bg-tile-violet-soft/45",
+  "Follow-up Required": "border-t-4 border-t-tile-coral bg-tile-coral-soft/45",
+  Converted: "border-t-4 border-t-tile-emerald bg-tile-emerald-soft/45",
+  "Not Suitable": "border-t-4 border-t-muted-foreground/40 bg-muted/50",
+};
+
 function PipelinePage() {
   const [leads, setLeads] = useState<MiLeadRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -104,31 +115,38 @@ function PipelinePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-accent">Sales Pipeline</p>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Lead Management</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Qualify saved prospects, record human follow-up approvals, and track corporate opportunities.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {demoCount > 0 && (
-            <Button size="sm" variant="outline" onClick={handleClearDemo}>
-              <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Remove Demo Records ({demoCount})
-            </Button>
-          )}
-          <div className="inline-flex rounded-md border border-border bg-card p-0.5">
-            <Button size="sm" variant={view === "table" ? "secondary" : "ghost"} onClick={() => setView("table")}>
-              <TableIcon className="mr-1.5 h-3.5 w-3.5" /> Table
-            </Button>
-            <Button size="sm" variant={view === "kanban" ? "secondary" : "ghost"} onClick={() => setView("kanban")}>
-              <KanbanSquare className="mr-1.5 h-3.5 w-3.5" /> Pipeline
+      <div className="rounded-xl border border-primary/20 bg-gradient-to-r from-sidebar via-primary to-tile-indigo p-5 text-primary-foreground shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary-foreground/80">Sales Pipeline</p>
+            <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-primary-foreground">Lead Management</h1>
+            <p className="mt-1 text-sm text-primary-foreground/85">
+              Qualify saved prospects, record human follow-up approvals, and track corporate opportunities.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {demoCount > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-primary-foreground/30 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground"
+                onClick={handleClearDemo}
+              >
+                <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Remove Demo ({demoCount})
+              </Button>
+            )}
+            <div className="inline-flex rounded-md border border-primary-foreground/25 bg-primary-foreground/10 p-0.5">
+              <Button size="sm" variant={view === "table" ? "secondary" : "ghost"} className={view === "table" ? "" : "text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"} onClick={() => setView("table")}>
+                <TableIcon className="mr-1.5 h-3.5 w-3.5" /> Table
+              </Button>
+              <Button size="sm" variant={view === "kanban" ? "secondary" : "ghost"} className={view === "kanban" ? "" : "text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"} onClick={() => setView("kanban")}>
+                <KanbanSquare className="mr-1.5 h-3.5 w-3.5" /> Pipeline
+              </Button>
+            </div>
+            <Button asChild size="sm" variant="secondary" className="font-semibold">
+              <Link to="/discovery"><Search className="mr-1.5 h-3.5 w-3.5" /> Discover More</Link>
             </Button>
           </div>
-          <Button asChild size="sm">
-            <Link to="/discovery"><Search className="mr-1.5 h-3.5 w-3.5" /> Discover More</Link>
-          </Button>
         </div>
       </div>
 
@@ -231,7 +249,7 @@ function PipelinePage() {
           {SALES_STATUSES.map((stage) => {
             const items = filtered.filter((l) => l.sales_status === stage);
             return (
-              <div key={stage} className="rounded-lg border border-border bg-muted/40 p-3">
+              <div key={stage} className={`rounded-lg border border-border p-3 shadow-2xs ${STAGE_BOX_STYLES[stage]}`}>
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="text-xs font-semibold uppercase tracking-wide text-foreground">{stage}</h2>
                   <Badge variant="secondary" className="font-mono text-[11px]">{items.length}</Badge>

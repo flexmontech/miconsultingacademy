@@ -1,6 +1,18 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowRight, KanbanSquare, Search } from "lucide-react";
+import {
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  Clock,
+  Eye,
+  KanbanSquare,
+  Mail,
+  Search,
+  Sparkles,
+  Star,
+  Trophy,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { REQUIRE_AUTH } from "@/lib/mi/constants";
 import { fetchLeadActivities, fetchLeads, type MiActivityRow, type MiLeadRow } from "@/lib/mi/leads";
@@ -50,14 +62,14 @@ function DashboardPage() {
 
   const countStatus = (status: string) => leads.filter((l) => l.sales_status === status).length;
   const metrics = [
-    { label: "Total Prospects", value: leads.length },
-    { label: "New", value: countStatus("New") },
-    { label: "Under Review", value: countStatus("Under Review") },
-    { label: "Qualified", value: countStatus("Qualified") },
-    { label: "Shortlisted", value: countStatus("Shortlisted") },
-    { label: "Contacted", value: countStatus("Contacted") },
-    { label: "Follow-ups Required", value: countStatus("Follow-up Required") },
-    { label: "Converted", value: countStatus("Converted") },
+    { label: "Total Prospects", value: leads.length, icon: Building2, box: "border-t-4 border-t-tile-navy bg-tile-navy-soft/75", iconBg: "bg-tile-navy text-primary-foreground" },
+    { label: "New", value: countStatus("New"), icon: Sparkles, box: "border-t-4 border-t-tile-blue bg-tile-blue-soft/75", iconBg: "bg-tile-blue text-primary-foreground" },
+    { label: "Under Review", value: countStatus("Under Review"), icon: Eye, box: "border-t-4 border-t-tile-indigo bg-tile-indigo-soft/75", iconBg: "bg-tile-indigo text-primary-foreground" },
+    { label: "Qualified", value: countStatus("Qualified"), icon: CheckCircle2, box: "border-t-4 border-t-tile-teal bg-tile-teal-soft/75", iconBg: "bg-tile-teal text-primary-foreground" },
+    { label: "Shortlisted", value: countStatus("Shortlisted"), icon: Star, box: "border-t-4 border-t-tile-amber bg-tile-amber-soft/75", iconBg: "bg-tile-amber text-primary-foreground" },
+    { label: "Contacted", value: countStatus("Contacted"), icon: Mail, box: "border-t-4 border-t-tile-violet bg-tile-violet-soft/75", iconBg: "bg-tile-violet text-primary-foreground" },
+    { label: "Follow-ups Required", value: countStatus("Follow-up Required"), icon: Clock, box: "border-t-4 border-t-tile-coral bg-tile-coral-soft/75", iconBg: "bg-tile-coral text-primary-foreground" },
+    { label: "Converted", value: countStatus("Converted"), icon: Trophy, box: "border-t-4 border-t-tile-emerald bg-tile-emerald-soft/75", iconBg: "bg-tile-emerald text-primary-foreground" },
   ];
 
   const priorityLeads = leads.filter((l) => l.ai_priority === "High" && l.sales_status !== "Not Suitable").slice(0, 5);
@@ -66,42 +78,55 @@ function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-accent">MI Consulting Academy</p>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Sales Intelligence Dashboard</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Live metrics from your internal MI Academy corporate prospect pipeline.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild>
-            <Link to="/discovery">
-              <Search className="mr-1.5 h-4 w-4" /> Prospect Discovery
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/pipeline">
-              <KanbanSquare className="mr-1.5 h-4 w-4" /> Lead Pipeline
-            </Link>
-          </Button>
+      <div className="rounded-xl border border-primary/20 bg-gradient-to-r from-sidebar via-primary to-tile-blue p-5 text-primary-foreground shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary-foreground/80">MI Consulting Academy</p>
+            <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-primary-foreground">Sales Intelligence Dashboard</h1>
+            <p className="mt-1 text-sm text-primary-foreground/85">
+              Live metrics from your internal MI Academy corporate prospect pipeline.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="secondary" className="font-semibold shadow-xs">
+              <Link to="/discovery">
+                <Search className="mr-1.5 h-4 w-4" /> Prospect Discovery
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="border-primary-foreground/30 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground">
+              <Link to="/pipeline">
+                <KanbanSquare className="mr-1.5 h-4 w-4" /> Lead Pipeline
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {metrics.map((m) => (
-          <Card key={m.label} className="shadow-xs">
-            <CardContent className="p-4">
-              <p className="text-xs font-medium text-muted-foreground">{m.label}</p>
-              <p className="mt-1 font-mono text-2xl font-semibold text-foreground">{loading ? "—" : m.value}</p>
-            </CardContent>
-          </Card>
-        ))}
+      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+        {metrics.map((m) => {
+          const Icon = m.icon;
+          return (
+            <Card key={m.label} className={`overflow-hidden border shadow-xs transition-transform hover:-translate-y-0.5 ${m.box}`}>
+              <CardContent className="p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-xs font-semibold text-foreground/80">{m.label}</p>
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-md shadow-2xs ${m.iconBg}`}>
+                    <Icon className="h-4 w-4" />
+                  </span>
+                </div>
+                <p className="mt-2 font-mono text-3xl font-bold tracking-tight text-foreground">{loading ? "—" : m.value}</p>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
       {!loading && leads.length === 0 ? (
-        <Card className="border-dashed shadow-xs">
-          <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+        <Card className="border-2 border-dashed border-tile-blue/35 bg-tile-blue-soft/45 shadow-xs">
+          <CardContent className="flex flex-col items-center justify-center px-6 py-12 text-center">
+            <span className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-tile-blue text-primary-foreground shadow-xs">
+              <Search className="h-6 w-6" />
+            </span>
             <h2 className="text-lg font-semibold text-foreground">No corporate prospects saved yet</h2>
             <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
               Start in Prospect Discovery to search UK and US organisations for Primavera P6, PMO, and project management training signals, assess opportunities, and save leads to your pipeline.
@@ -115,7 +140,7 @@ function DashboardPage() {
         </Card>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
-          <Card className="shadow-xs">
+          <Card className="overflow-hidden border-t-4 border-t-tile-coral shadow-xs">
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Priority Prospects</CardTitle>
             </CardHeader>
@@ -141,7 +166,7 @@ function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card className="shadow-xs">
+          <Card className="overflow-hidden border-t-4 border-t-tile-blue shadow-xs">
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Recently Saved Leads</CardTitle>
             </CardHeader>
@@ -165,7 +190,7 @@ function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card className="shadow-xs">
+          <Card className="overflow-hidden border-t-4 border-t-tile-teal shadow-xs">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Recent Activity</CardTitle>

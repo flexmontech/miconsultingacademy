@@ -1,0 +1,8 @@
+# Roadmap
+
+- [x] Extract clean company names and readable bulleted evidence in Prospect Discovery
+- [x] Redesign Prospect Discovery cards for crisp readability on mobile and desktop
+- [x] Add colorful, cohesive box/square theme tokens across Dashboard, Discovery, and Pipeline
+- [x] Give the header brand name a bold 3D look
+- [x] Add unit tests for company name extraction and evidence formatting
+- [x] Verify build, unit tests, and visual layout in browser at mobile and desktop widths
