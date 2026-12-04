@@ -6,6 +6,7 @@ import { REQUIRE_AUTH } from "@/lib/mi/constants";
 import { fetchCurrentUserRole, fetchSettings, type MiSettingsRow } from "@/lib/mi/leads";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import miLogo from "@/assets/mi-logo.png.asset.json";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -70,7 +71,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="border-b border-sidebar-border bg-sidebar px-6 py-4 text-sidebar-foreground">
           <div className="mx-auto flex max-w-7xl items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <span className="brand-badge-3d grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-b from-tile-blue to-primary text-sm font-extrabold tracking-tight text-sidebar-primary-foreground">MI</span>
+              <img
+                src={miLogo.url}
+                alt="MI Consulting Academy"
+                className="brand-badge-3d h-9 w-auto shrink-0 rounded-lg sm:h-10"
+              />
               <div>
                 <p className="brand-title-3d text-base font-extrabold leading-tight tracking-wide text-sidebar-foreground sm:text-lg">MI Academy Sales Intelligence</p>
                 <p className="text-[11px] text-sidebar-foreground/75">MI Consulting Academy · Internal B2B Platform</p>
@@ -91,9 +96,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xs">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 md:px-6">
           <Link to="/" className="flex min-w-0 items-center gap-2.5">
-            <span className="brand-badge-3d grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-b from-tile-blue to-primary text-sm font-extrabold tracking-tight text-sidebar-primary-foreground">
-              MI
-            </span>
+            <img
+              src={miLogo.url}
+              alt="MI Consulting Academy"
+              className="brand-badge-3d h-9 w-auto shrink-0 rounded-lg sm:h-10"
+            />
             <div className="min-w-0">
               <p className="brand-title-3d truncate text-base font-extrabold leading-tight tracking-wide text-sidebar-foreground sm:text-lg">MI Academy Sales Intelligence</p>
               <p className="hidden truncate text-[11px] text-sidebar-foreground/75 sm:block">MI Consulting Academy</p>
@@ -167,12 +174,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <footer className="border-t border-border bg-card px-4 py-4 text-xs text-muted-foreground md:px-6">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <span className="font-medium text-foreground">MI Academy Sales Intelligence</span> · Internal tool for MI Consulting Academy (
-            <a href="https://www.miconsulting-academy.com" target="_blank" rel="noreferrer" className="underline hover:text-foreground">
-              miconsulting-academy.com
-            </a>
-            )
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <img src={miLogo.url} alt="MI Consulting Academy" className="h-7 w-auto shrink-0 rounded-md" />
+            <span>
+              <span className="font-medium text-foreground">MI Academy Sales Intelligence</span> · Internal tool for MI Consulting Academy (
+              <a href="https://www.miconsulting-academy.com" target="_blank" rel="noreferrer" className="underline hover:text-foreground">
+                miconsulting-academy.com
+              </a>
+              )
+            </span>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             <span>MI UK: {settings?.uk_business_details?.trim() || "Details configurable in Settings"}</span>
