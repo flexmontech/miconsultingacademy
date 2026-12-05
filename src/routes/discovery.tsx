@@ -14,7 +14,7 @@ import {
   type MarketOption,
   type QualificationSummary,
 } from "@/lib/mi/constants";
-import { formatEvidenceBullets } from "@/lib/mi/discovery-parser";
+import { PublicEvidence } from "@/components/mi/PublicEvidence";
 import { getSearchConfig, searchProspects } from "@/lib/mi/discovery.functions";
 import { assessProspect } from "@/lib/mi/qualify.functions";
 import { saveProspectAsLead, type MiLeadRow } from "@/lib/mi/leads";
@@ -120,7 +120,8 @@ function DiscoveryPage() {
         toast.error(res.error ?? "Unable to complete AI assessment.");
         return;
       }
-      setAssessments((prev) => ({ ...prev, [item.id]: res.assessment! }));
+      const assessment = res.assessment;
+      setAssessments((prev) => ({ ...prev, [item.id]: assessment }));
       toast.success(`AI assessment ready for ${item.companyName}.`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "AI assessment failed.");
@@ -316,7 +317,6 @@ function DiscoveryPage() {
                   : priority === "Medium"
                     ? "border-l-4 border-l-tile-amber"
                     : "border-l-4 border-l-tile-blue";
-              const evidenceBullets = formatEvidenceBullets(item.publicEvidence, 3);
 
               return (
                 <Card key={item.id} className={`overflow-hidden shadow-xs ${stripeCls}`}>
@@ -349,12 +349,12 @@ function DiscoveryPage() {
                     {/* Clean bulleted evidence + opportunity boxes */}
                     <div className="grid gap-3 md:grid-cols-3">
                       <div className="space-y-2 rounded-lg border border-tile-navy/15 bg-tile-navy-soft/45 p-3.5 text-sm md:col-span-2">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-tile-navy">Public Signal Highlights</p>
-                        <ul className="list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-foreground">
-                          {evidenceBullets.map((bullet, bIdx) => (
-                            <li key={bIdx} className="break-words">{bullet}</li>
-                          ))}
-                        </ul>
+                        <PublicEvidence
+                          evidence={item.publicEvidence}
+                          sources={[item.sourceUrl]}
+                          publishedAt={item.sourcePublishedDate}
+                          searchedAt={item.dateSearched}
+                        />
                       </div>
 
                       <div className="flex flex-col justify-between space-y-2 rounded-lg border border-tile-amber/25 bg-tile-amber-soft/55 p-3.5 text-xs">
@@ -364,16 +364,7 @@ function DiscoveryPage() {
                           </p>
                           <p className="leading-relaxed text-foreground">{item.potentialOpportunity}</p>
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-tile-amber/20 pt-2 text-[11px] text-muted-foreground">
-                          {item.sourceUrl ? (
-                            <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-tile-blue underline">
-                              Source <ExternalLink className="h-3 w-3" />
-                            </a>
-                          ) : (
-                            <span>Source: Not available</span>
-                          )}
-                          <span>Searched {new Date(item.dateSearched).toLocaleDateString()}</span>
-                        </div>
+
                       </div>
                     </div>
 

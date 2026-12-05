@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, ExternalLink, Loader2, ShieldAlert, Sparkles } from "lucide-react";
+import { CheckCircle2, Loader2, ShieldAlert, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import {
 import { assessProspect } from "@/lib/mi/qualify.functions";
 import { AssessmentPanel, PriorityBadge } from "./AssessmentPanel";
 import { LeadOutreach } from "./LeadOutreach";
+import { PublicEvidence } from "./PublicEvidence";
 
 interface LeadDetailDialogProps {
   lead: MiLeadRow | null;
@@ -208,35 +209,16 @@ export function LeadDetailDialog({ lead, open, onOpenChange, onLeadUpdated }: Le
           <LeadOutreach lead={lead} onUpdated={onLeadUpdated} />
 
           <div className="space-y-2 rounded-lg border border-border bg-card p-4 text-sm">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Public Evidence & Sources</p>
-            <p className="text-foreground">{lead.source_evidence || "No source snippet recorded."}</p>
-            <div className="flex flex-wrap gap-3 pt-1 text-xs text-muted-foreground">
-              <span>
-                Website:{" "}
-                {lead.website && lead.website !== "Not available" ? (
-                  <a href={lead.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent underline">
-                    {lead.website} <ExternalLink className="h-3 w-3" />
-                  </a>
-                ) : "Not available"}
-              </span>
-              <span>Source published: {lead.source_published_date || "Not available"}</span>
-              <span>Suggested programme: <strong className="text-foreground">{lead.suggested_programme || "Not available"}</strong></span>
-            </div>
-            {urls.length > 0 && (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {urls.map((u, idx) => (
-                  <a
-                    key={idx}
-                    href={u}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded border border-border bg-muted/50 px-2 py-1 text-xs text-accent hover:underline"
-                  >
-                    Source link {idx + 1} <ExternalLink className="h-3 w-3" />
-                  </a>
-                ))}
-              </div>
-            )}
+            <PublicEvidence
+              evidence={lead.source_evidence ?? ""}
+              sources={urls}
+              publishedAt={lead.source_published_date}
+              searchedAt={lead.discovery_date}
+              website={lead.website}
+            />
+            <p className="border-t border-border pt-3 text-xs text-muted-foreground">
+              Suggested programme: <strong className="text-foreground">{lead.suggested_programme || "Not available"}</strong>
+            </p>
           </div>
 
           <div className="space-y-3">

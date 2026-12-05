@@ -101,7 +101,26 @@ function truncateAtWord(text: string, maxLen: number): string {
   return `${(lastSpace > 40 ? slice.slice(0, lastSpace) : slice).replace(/[,;:\s]+$/, "")}…`;
 }
 
-export function formatEvidenceBullets(rawSnippet: string, maxBullets = 3): string[] {
+export function summarizePublicEvidence(rawSnippet: string): string[] {
+  const topics = [
+    { pattern: /\b(primavera|p6)\b/i, label: "Primavera P6 planning and scheduling" },
+    { pattern: /\bpmo\b/i, label: "PMO" },
+    { pattern: /\bproject controls\b/i, label: "project controls" },
+    { pattern: /\bagile\b/i, label: "Agile" },
+    { pattern: /\bscrum\b/i, label: "Scrum" },
+  ].filter((topic) => topic.pattern.test(rawSnippet)).map((topic) => topic.label);
+  const sectors = ["nuclear", "rail", "construction", "infrastructure", "engineering", "energy"]
+    .filter((sector) => new RegExp(`\\b${sector}\\b`, "i").test(rawSnippet));
+  const summary: string[] = [];
+  if (topics.length) summary.push(`Public source references ${topics.slice(0, 2).join(" and ")}.`);
+  if (sectors.length) summary.push(`Sector mentioned: ${sectors.slice(0, 2).join(" and ")}.`);
+  else if (/\b(hiring|recruiting|vacanc(?:y|ies)|jobs?|careers?)\b/i.test(rawSnippet)) {
+    summary.push("Recruitment activity mentioned in the public source.");
+  }
+  return summary.length ? summary.slice(0, 2) : formatEvidenceBullets(rawSnippet, 1, 140);
+}
+
+export function formatEvidenceBullets(rawSnippet: string, maxBullets = 3, maxLength = 165): string[] {
   if (!rawSnippet || !rawSnippet.trim()) {
     return ["Public snippet not available — open the source link for full details."];
   }
@@ -131,11 +150,11 @@ export function formatEvidenceBullets(rawSnippet: string, maxBullets = 3): strin
     const key = part.toLowerCase().slice(0, 40);
     if (seen.has(key)) continue;
     seen.add(key);
-    const formatted = truncateAtWord(part, 165);
+    const formatted = truncateAtWord(part, maxLength);
     unique.push(formatted.endsWith(".") || formatted.endsWith("…") || formatted.endsWith("!") || formatted.endsWith("?") ? formatted : `${formatted}.`);
     if (unique.length >= maxBullets) break;
   }
 
   if (unique.length > 0) return unique;
-  return [truncateAtWord(cleaned || "Public snippet not available.", 180)];
+  return [truncateAtWord(cleaned || "Public snippet not available.", maxLength)];
 }

@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { summarizePublicEvidence } from "@/lib/mi/discovery-parser";
 import type { PriorityLevel, QualificationSummary } from "@/lib/mi/constants";
 
 export function PriorityBadge({ priority }: { priority: string }) {
@@ -37,7 +38,7 @@ export function AssessmentPanel({ assessment }: { assessment: QualificationSumma
       <div className="rounded-md border border-border bg-card p-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-primary">Verified public information</p>
         <ul className="mt-1.5 list-disc space-y-1 pl-4 text-foreground">
-          {assessment.verifiedPublicEvidence.map((item, idx) => (
+          {summarizePublicEvidence(assessment.verifiedPublicEvidence.join("\n")).map((item, idx) => (
             <li key={idx}>{item}</li>
           ))}
         </ul>

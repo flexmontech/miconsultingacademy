@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Standardize high-level public evidence and sources across discovery and saved leads
+- [x] Verify concise evidence display and existing tests
+
 - [x] Add one-click email copying and tidy official contact signature
 - [x] Verify email copying, approval gate and existing outreach tests
 
