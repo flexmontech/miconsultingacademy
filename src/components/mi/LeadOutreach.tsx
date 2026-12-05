@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { CalendarClock, Mail, Phone, Save, FilePenLine } from "lucide-react";
+import { CalendarClock, Mail, Phone, Save, FilePenLine, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { updateLeadFields, addLeadNote, type MiLeadRow } from "@/lib/mi/leads";
-import { buildEmailDraft, emailLink, localDateTime } from "@/lib/mi/outreach";
+import { buildEmailDraft, emailLink, localDateTime, canExportEmail, copyEmailText, emailClipboardText } from "@/lib/mi/outreach";
 
 export function LeadOutreach({ lead, onUpdated }: { lead: MiLeadRow; onUpdated: (lead: MiLeadRow) => void }) {
   const [name, setName] = useState("");
@@ -17,6 +17,7 @@ export function LeadOutreach({ lead, onUpdated }: { lead: MiLeadRow; onUpdated: 
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [saving, setSaving] = useState(false);
+  const [copying, setCopying] = useState(false);
   useEffect(() => {
     setName(lead.contact_name ?? ""); setJob(lead.contact_job_title ?? "");
     setEmail(lead.contact_email ?? ""); setPhone(lead.contact_phone ?? "");
@@ -25,6 +26,7 @@ export function LeadOutreach({ lead, onUpdated }: { lead: MiLeadRow; onUpdated: 
   }, [lead]);
 
   const mailto = emailLink(email, subject, body);
+  const canExport = canExportEmail(email, subject, body, lead.approved_for_followup);
   const phoneNumber = phone.replace(/[^+\d]/g, "");
 
   async function save(e: React.FormEvent) {
@@ -47,6 +49,19 @@ export function LeadOutreach({ lead, onUpdated }: { lead: MiLeadRow; onUpdated: 
       await addLeadNote(lead.id, `${kind} completed — manually confirmed by staff.`);
       onUpdated({ ...lead }); toast.success(`${kind} logged in activity.`);
     } catch { toast.error("Unable to log contact."); }
+  }
+
+  async function copyDraft() {
+    if (!canExport) return;
+    setCopying(true);
+    try {
+      await copyEmailText(emailClipboardText(email, subject, body));
+      toast.success("Recipient, subject and message copied. Nothing has been sent.");
+    } catch {
+      toast.error("Your browser blocked copying. Select and copy the draft fields manually.");
+    } finally {
+      setCopying(false);
+    }
   }
 
   return <form onSubmit={save} className="space-y-4 border-y border-border py-5">
@@ -76,10 +91,11 @@ export function LeadOutreach({ lead, onUpdated }: { lead: MiLeadRow; onUpdated: 
     <p className="text-xs text-muted-foreground">Draft only · review before sending in your email app. No email is sent by this tool.</p>
     <div className="flex flex-wrap gap-2">
       <Button type="submit" size="sm" disabled={saving}><Save className="mr-1.5 h-4 w-4" />{saving ? "Saving…" : "Save contact & follow-up"}</Button>
-      {mailto && subject.trim() && body.trim() && lead.approved_for_followup ? <Button asChild variant="outline" size="sm"><a href={mailto}><Mail className="mr-1.5 h-4 w-4" />Open in email app</a></Button> : <Button type="button" variant="outline" size="sm" disabled>Open in email app</Button>}
+      <Button type="button" size="sm" disabled={!canExport || copying} onClick={copyDraft}><Copy className="mr-1.5 h-4 w-4" />{copying ? "Copying…" : "Copy email & subject"}</Button>
+      {mailto && canExport ? <Button asChild variant="outline" size="sm"><a href={mailto}><Mail className="mr-1.5 h-4 w-4" />Open in email app</a></Button> : <Button type="button" variant="outline" size="sm" disabled>Open in email app</Button>}
       <Button type="button" variant="ghost" size="sm" onClick={() => logContact("Email")}>Log email completed</Button>
       <Button type="button" variant="ghost" size="sm" onClick={() => logContact("Call")}>Log call completed</Button>
     </div>
-    {!lead.approved_for_followup && <p className="text-xs text-muted-foreground">Sales follow-up approval required before opening an email draft.</p>}
+    {!lead.approved_for_followup && <p className="text-xs text-muted-foreground">Sales follow-up approval required before copying or opening an email draft.</p>}
   </form>;
 }

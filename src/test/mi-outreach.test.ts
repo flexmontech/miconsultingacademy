@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { acceptsDemoDetails } from "@/lib/mi/demo-session";
-import { emailLink, followUpState } from "@/lib/mi/outreach";
+import { canExportEmail, emailClipboardText, emailLink, followUpState } from "@/lib/mi/outreach";
 
 describe("demo login and sales follow-up rules", () => {
+  it("copies the recipient, subject and complete multiline message without encoding", () => {
+    expect(emailClipboardText(" buyer@example.com ", " P6 & PMO ", "Dear Alex,\n\nA training enquiry.\n\nRegards")).toBe("To: buyer@example.com\nSubject: P6 & PMO\n\nDear Alex,\n\nA training enquiry.\n\nRegards");
+  });
+  it("requires human approval before exporting an email", () => {
+    expect(canExportEmail("buyer@example.com", "P6", "Hello", false)).toBe(false);
+    expect(canExportEmail("buyer@example.com", "P6", "Hello", true)).toBe(true);
+  });
+  it("requires a valid recipient and non-empty subject and body before export", () => {
+    expect(canExportEmail("invalid", "P6", "Hello", true)).toBe(false);
+    expect(canExportEmail("buyer@example.com", " ", "Hello", true)).toBe(false);
+    expect(canExportEmail("buyer@example.com", "P6", " ", true)).toBe(false);
+  });
   it("accepts any non-empty login details, including non-email usernames and short passwords", () => {
     expect(acceptsDemoDetails("client demo", "x")).toBe(true);
     expect(acceptsDemoDetails("anything", "123")).toBe(true);

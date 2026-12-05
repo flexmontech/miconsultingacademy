@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Add one-click email copying and tidy official contact signature
+- [x] Verify email copying, approval gate and existing outreach tests
+
 - [x] Add saved contact details, editable email drafts and manual email/phone links
 - [x] Add follow-up dates and dashboard reminders
 - [x] Make the photographic demo sign-in the default entry, accepting any non-empty details
