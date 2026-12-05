@@ -20,6 +20,9 @@ export const TARGET_INDUSTRIES = [
   "Corporate project management offices (PMO)",
   "Transportation and utilities",
   "Large-scale capital projects",
+  "Government & Public Sector",
+  "Non-Profits & Charities",
+  "SMEs & Boutique Consultancies",
 ] as const;
 export type TargetIndustry = (typeof TARGET_INDUSTRIES)[number];
 

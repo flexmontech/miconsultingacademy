@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Add government, non-profit, and SME sectors to shared discovery and pipeline choices
+- [x] Verify sector selection and domain tests
+
 - [x] Standardize high-level public evidence and sources across discovery and saved leads
 - [x] Verify concise evidence display and existing tests
 

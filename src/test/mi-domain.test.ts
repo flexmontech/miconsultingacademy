@@ -15,11 +15,19 @@ describe("MI Academy Sales Intelligence domain rules", () => {
     expect(MARKETS).toEqual(["United Kingdom", "United States", "Both markets"]);
   });
 
-  it("includes all 8 target industries and 7 MI training programmes", () => {
-    expect(TARGET_INDUSTRIES).toHaveLength(8);
+  it("includes all 11 target industries and 7 MI training programmes", () => {
+    expect(TARGET_INDUSTRIES).toHaveLength(11);
     expect(TRAINING_PROGRAMMES).toHaveLength(7);
     expect(TRAINING_PROGRAMMES).toContain("Primavera P6 Planning and Scheduling");
     expect(TRAINING_PROGRAMMES).toContain("PMO Training and Development");
+  });
+
+  it.each([
+    "Government & Public Sector",
+    "Non-Profits & Charities",
+    "SMEs & Boutique Consultancies",
+  ])("supports %s as a prospect search sector", (sector) => {
+    expect(TARGET_INDUSTRIES).toContain(sector);
   });
 
   it("includes all 8 required sales pipeline statuses", () => {
