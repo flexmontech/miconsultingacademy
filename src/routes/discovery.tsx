@@ -54,6 +54,8 @@ function DiscoveryPage() {
   const runAssess = useServerFn(assessProspect);
 
   const [tavilyConfigured, setTavilyConfigured] = useState(false);
+  const [serpApiConfigured, setSerpApiConfigured] = useState(false);
+  const liveSearchConfigured = tavilyConfigured || serpApiConfigured;
   const [forceDemo, setForceDemo] = useState(false);
   const [market, setMarket] = useState<MarketOption>("Both markets");
   const [industries, setIndustries] = useState<string[]>(["Construction and infrastructure"]);
@@ -73,7 +75,13 @@ function DiscoveryPage() {
   const [duplicateLead, setDuplicateLead] = useState<MiLeadRow | null>(null);
 
   useEffect(() => {
-    fetchConfig().then((cfg) => setTavilyConfigured(cfg.tavilyConfigured)).catch(() => setTavilyConfigured(false));
+    fetchConfig().then((cfg) => {
+      setTavilyConfigured(cfg.tavilyConfigured);
+      setSerpApiConfigured(cfg.serpApiConfigured);
+    }).catch(() => {
+      setTavilyConfigured(false);
+      setSerpApiConfigured(false);
+    });
   }, [fetchConfig]);
 
   function toggleSelection(list: string[], value: string, setter: (v: string[]) => void) {
@@ -159,14 +167,16 @@ function DiscoveryPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {tavilyConfigured && !forceDemo ? (
-              <Badge className="bg-tile-emerald text-primary-foreground shadow-2xs">LIVE SEARCH (Tavily)</Badge>
+            {liveSearchConfigured && !forceDemo ? (
+              <Badge className="bg-tile-emerald text-primary-foreground shadow-2xs">
+                LIVE SEARCH ({[serpApiConfigured ? "Google" : null, tavilyConfigured ? "Tavily" : null].filter(Boolean).join(" + ")})
+              </Badge>
             ) : (
               <Badge variant="secondary" className="bg-tile-amber-soft text-tile-amber">
                 DEMONSTRATION MODE
               </Badge>
             )}
-            {tavilyConfigured && (
+            {liveSearchConfigured && (
               <Button
                 type="button"
                 size="sm"
@@ -181,13 +191,13 @@ function DiscoveryPage() {
         </div>
       </div>
 
-      {!tavilyConfigured && (
+      {!liveSearchConfigured && (
         <div className="flex items-start gap-2.5 rounded-lg border border-priority-medium/40 bg-priority-medium/5 p-3.5 text-sm text-foreground">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-priority-medium" />
           <div>
-            <p className="font-medium">Demonstration Mode active — TAVILY_API_KEY not yet configured</p>
+            <p className="font-medium">Demonstration Mode active — live search keys not configured</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Live public web search requires <code className="font-mono">TAVILY_API_KEY</code> in server-side project secrets. Until configured, searches return clearly labelled illustrative DEMO DATA accounts.
+              Live public web search requires <code className="font-mono">TAVILY_API_KEY</code> or <code className="font-mono">SERPAPI_API_KEY</code> in server-side project secrets. Until configured, searches return clearly labelled illustrative DEMO DATA accounts.
             </p>
           </div>
         </div>

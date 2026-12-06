@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Add capped SerpApi Google search alongside Tavily with consolidated deduplication
+- [x] Update live-search status and provider notices without changing the results workflow
+- [x] Test provider allocation, deduplication, live results and existing outreach rules
+
 - [x] Add government, non-profit, and SME sectors to shared discovery and pipeline choices
 - [x] Verify sector selection and domain tests
 

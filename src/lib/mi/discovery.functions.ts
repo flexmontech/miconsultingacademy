@@ -11,6 +11,7 @@ import {
   type PriorityLevel,
 } from "./constants";
 import { extractCompanyName } from "./discovery-parser";
+import { allocateProviderResults, consolidateDiscoveryResults } from "./discovery-search";
 
 const SearchInput = z.object({
   market: z.enum(MARKETS),
@@ -27,6 +28,33 @@ interface TavilyResultItem {
   content?: string;
   published_date?: string;
 }
+
+interface SerpApiResultItem {
+  title?: string;
+  link?: string;
+  snippet?: string;
+  date?: string;
+}
+
+interface RawSearchItem {
+  title: string;
+  url: string;
+  snippet: string;
+  publishedDate: string;
+}
+
+interface ProviderOutcome {
+  provider: "Tavily" | "Google";
+  results: DiscoveryResult[];
+  error: string | null;
+}
+
+type SearchResponse = {
+  mode: "live" | "demo";
+  results: DiscoveryResult[];
+  notice?: string;
+  error?: string;
+};
 
 function inferCountry(text: string, url: string, market: string): CountryOption {
   if (market === "United Kingdom") return "United Kingdom";
@@ -60,23 +88,164 @@ function inferPriorityAndProgramme(text: string, selectedProgrammes: string[]): 
   return { priority, programme, opportunity };
 }
 
+function toDiscoveryResult(
+  item: RawSearchItem,
+  index: number,
+  provider: "tavily" | "google",
+  data: z.infer<typeof SearchInput>,
+  nowIso: string,
+): DiscoveryResult | null {
+  let url: URL;
+  try {
+    url = new URL(item.url);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  } catch {
+    return null;
+  }
+
+  const title = item.title.trim();
+  const snippet = item.snippet.trim() || "Public snippet not available.";
+  const sourceUrl = url.toString();
+  const { priority, programme, opportunity } = inferPriorityAndProgramme(`${title} ${snippet}`, data.programmes);
+  return {
+    id: `${provider}-${Date.now()}-${index}`,
+    companyName: extractCompanyName(title, snippet, sourceUrl),
+    country: inferCountry(`${title} ${snippet}`, sourceUrl, data.market),
+    website: url.origin,
+    industry: data.industries[0] ?? "Engineering and energy",
+    publicEvidence: snippet,
+    sourceUrl,
+    sourcePublishedDate: item.publishedDate || "Not available",
+    dateSearched: nowIso,
+    potentialOpportunity: opportunity,
+    suggestedProgramme: programme,
+    aiPriority: priority,
+    isDemo: false,
+  };
+}
+
+async function searchTavily(
+  apiKey: string,
+  query: string,
+  maxResults: number,
+  data: z.infer<typeof SearchInput>,
+  nowIso: string,
+): Promise<ProviderOutcome> {
+  try {
+    const response = await fetch("https://api.tavily.com/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        api_key: apiKey,
+        query,
+        search_depth: "basic",
+        max_results: maxResults,
+        include_answer: false,
+      }),
+    });
+    if (!response.ok) {
+      console.error(`Tavily search failed [${response.status}]`);
+      const error = response.status === 401
+        ? "Tavily API key was rejected (401)."
+        : response.status === 429
+          ? "Tavily rate limit reached (429)."
+          : `Tavily search returned an error (${response.status}).`;
+      return { provider: "Tavily", results: [], error };
+    }
+    const payload = (await response.json()) as { results?: TavilyResultItem[] };
+    const results = (payload.results ?? [])
+      .slice(0, maxResults)
+      .map((item, index) => toDiscoveryResult({
+        title: item.title ?? "",
+        url: item.url ?? "",
+        snippet: item.content ?? "",
+        publishedDate: item.published_date ?? "Not available",
+      }, index, "tavily", data, nowIso))
+      .filter((item): item is DiscoveryResult => item !== null);
+    return { provider: "Tavily", results, error: null };
+  } catch (error) {
+    console.error("Tavily search error:", error);
+    return { provider: "Tavily", results: [], error: "Unable to reach Tavily right now." };
+  }
+}
+
+async function searchGoogle(
+  apiKey: string,
+  query: string,
+  maxResults: number,
+  data: z.infer<typeof SearchInput>,
+  nowIso: string,
+): Promise<ProviderOutcome> {
+  try {
+    const params = new URLSearchParams({
+      engine: "google",
+      q: query,
+      api_key: apiKey,
+      hl: "en",
+      num: String(maxResults),
+    });
+    if (data.market === "United Kingdom") params.set("gl", "uk");
+    if (data.market === "United States") params.set("gl", "us");
+
+    const response = await fetch(`https://serpapi.com/search.json?${params.toString()}`);
+    if (!response.ok) {
+      console.error(`SerpApi Google search failed [${response.status}]`);
+      const error = response.status === 401
+        ? "SerpApi key was rejected (401)."
+        : response.status === 429
+          ? "SerpApi rate limit reached (429)."
+          : `SerpApi Google search returned an error (${response.status}).`;
+      return { provider: "Google", results: [], error };
+    }
+    const payload = (await response.json()) as { organic_results?: SerpApiResultItem[]; error?: string };
+    if (payload.error) {
+      console.error(`SerpApi Google search error: ${payload.error}`);
+      return { provider: "Google", results: [], error: "SerpApi could not complete the Google search." };
+    }
+    const results = (payload.organic_results ?? [])
+      .slice(0, maxResults)
+      .map((item, index) => toDiscoveryResult({
+        title: item.title ?? "",
+        url: item.link ?? "",
+        snippet: item.snippet ?? "",
+        publishedDate: item.date ?? "Not available",
+      }, index, "google", data, nowIso))
+      .filter((item): item is DiscoveryResult => item !== null);
+    return { provider: "Google", results, error: null };
+  } catch (error) {
+    console.error("SerpApi Google search error:", error);
+    return { provider: "Google", results: [], error: "Unable to reach SerpApi right now." };
+  }
+}
+
+async function logSearchSession(data: z.infer<typeof SearchInput>, mode: "live" | "demo", resultCount: number) {
+  await supabase.from("mi_search_sessions").insert({
+    market: data.market,
+    industries: data.industries,
+    programmes: data.programmes,
+    keyword: data.keyword || null,
+    max_results: data.maxResults,
+    mode,
+    result_count: resultCount,
+    created_by: DEMO_SESSION_USER_ID,
+  }).then(() => {}, () => {});
+}
+
 export const getSearchConfig = createServerFn({ method: "GET" })
   .handler(async () => {
-    const key = process.env["TAVILY_API_KEY"];
-    return { tavilyConfigured: Boolean(key && key.trim().length > 0) };
+    const tavilyConfigured = Boolean(process.env["TAVILY_API_KEY"]?.trim());
+    const serpApiConfigured = Boolean(process.env["SERPAPI_API_KEY"]?.trim());
+    return { tavilyConfigured, serpApiConfigured, liveSearchConfigured: tavilyConfigured || serpApiConfigured };
   });
 
 export const searchProspects = createServerFn({ method: "POST" })
   .inputValidator((input) => SearchInput.parse(input))
-  .handler(async ({ data }): Promise<{
-    mode: "live" | "demo";
-    results: DiscoveryResult[];
-    notice?: string;
-    error?: string;
-  }> => {
+  .handler(async ({ data }): Promise<SearchResponse> => {
     const nowIso = new Date().toISOString();
-    const apiKey = process.env["TAVILY_API_KEY"]?.trim();
-    const useDemo = data.forceDemo || !apiKey;
+    const tavilyApiKey = process.env["TAVILY_API_KEY"]?.trim();
+    const serpApiKey = process.env["SERPAPI_API_KEY"]?.trim();
+    const liveSearchConfigured = Boolean(tavilyApiKey || serpApiKey);
+    const useDemo = data.forceDemo || !liveSearchConfigured;
 
     if (useDemo) {
       const kw = data.keyword.toLowerCase();
@@ -94,31 +263,19 @@ export const searchProspects = createServerFn({ method: "POST" })
         suggestedProgramme: data.programmes[0] ?? p.suggestedProgramme,
         dateSearched: nowIso,
       }));
-
-      await supabase.from("mi_search_sessions").insert({
-        market: data.market,
-        industries: data.industries,
-        programmes: data.programmes,
-        keyword: data.keyword || null,
-        max_results: data.maxResults,
-        mode: "demo",
-        result_count: results.length,
-        created_by: DEMO_SESSION_USER_ID,
-      }).then(() => {}, () => {});
-
+      await logSearchSession(data, "demo", results.length);
       return {
         mode: "demo",
         results,
-        notice: apiKey
-          ? "Showing clearly labelled DEMO DATA. Switch to Live Search to query current public web sources via Tavily."
-          : "TAVILY_API_KEY is not yet configured on the server. Showing clearly labelled DEMO DATA for demonstration.",
+        notice: liveSearchConfigured
+          ? "Showing clearly labelled DEMO DATA. Switch to Live Search to query current public sources via Tavily and Google through SerpApi."
+          : "TAVILY_API_KEY and SERPAPI_API_KEY are not configured. Showing clearly labelled DEMO DATA for demonstration.",
       };
     }
 
-    const marketTerms =
-      data.market === "United Kingdom" ? "UK OR \"United Kingdom\""
-        : data.market === "United States" ? "US OR \"United States\""
-        : "UK OR US";
+    const marketTerms = data.market === "United Kingdom" ? "UK OR \"United Kingdom\""
+      : data.market === "United States" ? "US OR \"United States\""
+      : "UK OR US";
     const industryPart = data.industries.length > 0 ? data.industries.slice(0, 3).join(" OR ") : "construction infrastructure engineering capital projects";
     const progPart = data.programmes.length > 0 ? data.programmes.slice(0, 2).join(" OR ") : "\"Primavera P6\" OR \"project controls\" OR PMO";
     const query = [data.keyword, `(${industryPart})`, `(${progPart})`, `(${marketTerms})`, "(jobs OR careers OR project OR announcement)"]
@@ -126,81 +283,30 @@ export const searchProspects = createServerFn({ method: "POST" })
       .join(" ")
       .slice(0, 380);
 
-    try {
-      const response = await fetch("https://api.tavily.com/search", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          api_key: apiKey,
-          query,
-          search_depth: "basic",
-          max_results: data.maxResults,
-          include_answer: false,
-        }),
-      });
+    const allocation = allocateProviderResults(data.maxResults, Boolean(tavilyApiKey), Boolean(serpApiKey));
+    const emptyOutcome = (provider: "Tavily" | "Google"): ProviderOutcome => ({ provider, results: [], error: null });
+    const [tavily, google] = await Promise.all([
+      tavilyApiKey && allocation.tavily > 0
+        ? searchTavily(tavilyApiKey, query, allocation.tavily, data, nowIso)
+        : Promise.resolve(emptyOutcome("Tavily")),
+      serpApiKey && allocation.serpApi > 0
+        ? searchGoogle(serpApiKey, query, allocation.serpApi, data, nowIso)
+        : Promise.resolve(emptyOutcome("Google")),
+    ]);
 
-      if (!response.ok) {
-        const errText = await response.text();
-        console.error(`Tavily search failed [${response.status}]: ${errText}`);
-        return {
-          mode: "live",
-          results: [],
-          error: response.status === 401
-            ? "Tavily API key was rejected (401). Please verify TAVILY_API_KEY in server secrets."
-            : response.status === 429
-              ? "Tavily API rate limit reached (429). Please wait a moment before searching again."
-              : `Tavily search returned an error (${response.status}). Please try again.`,
-        };
-      }
+    const results = consolidateDiscoveryResults([google.results, tavily.results], data.maxResults);
+    await logSearchSession(data, "live", results.length);
 
-      const payload = (await response.json()) as { results?: TavilyResultItem[] };
-      const rawItems = payload.results ?? [];
-      const results: DiscoveryResult[] = rawItems.slice(0, data.maxResults).map((item, idx) => {
-        const url = item.url ?? "";
-        const title = item.title ?? "";
-        const snippet = item.content?.trim() || "Public snippet not available.";
-        let website = "Not available";
-        try {
-          if (url) website = new URL(url).origin;
-        } catch {
-          website = "Not available";
-        }
-        const { priority, programme, opportunity } = inferPriorityAndProgramme(`${title} ${snippet}`, data.programmes);
-        return {
-          id: `live-${Date.now()}-${idx}`,
-          companyName: extractCompanyName(title, snippet, url),
-          country: inferCountry(`${title} ${snippet}`, url, data.market),
-          website,
-          industry: data.industries[0] ?? "Engineering and energy",
-          publicEvidence: snippet,
-          sourceUrl: url,
-          sourcePublishedDate: item.published_date || "Not available",
-          dateSearched: nowIso,
-          potentialOpportunity: opportunity,
-          suggestedProgramme: programme,
-          aiPriority: priority,
-          isDemo: false,
-        };
-      });
-
-      await supabase.from("mi_search_sessions").insert({
-        market: data.market,
-        industries: data.industries,
-        programmes: data.programmes,
-        keyword: data.keyword || null,
-        max_results: data.maxResults,
-        mode: "live",
-        result_count: results.length,
-        created_by: DEMO_SESSION_USER_ID,
-      }).then(() => {}, () => {});
-
-      return { mode: "live", results };
-    } catch (err) {
-      console.error("Tavily search error:", err);
-      return {
-        mode: "live",
-        results: [],
-        error: "Unable to reach the Tavily search service right now. Please try again or switch to Demonstration Mode.",
-      };
+    const successfulProviders = [google, tavily].filter((outcome) => !outcome.error && (outcome.provider === "Google" ? allocation.serpApi > 0 : allocation.tavily > 0));
+    const failures = [google, tavily].filter((outcome) => outcome.error);
+    const response: SearchResponse = { mode: "live", results };
+    if (results.length > 0) {
+      const providerNames = successfulProviders.map((outcome) => outcome.provider === "Google" ? "Google (SerpApi)" : "Tavily").join(" + ");
+      response.notice = `Live results from ${providerNames}; cross-provider duplicates removed.${failures.length ? ` ${failures.map((outcome) => outcome.error).join(" ")}` : ""}`;
+    } else if (failures.length > 0) {
+      response.error = `${failures.map((outcome) => outcome.error).join(" ")} Please try again or switch to Demonstration Mode.`;
+    } else {
+      response.notice = "No matching public prospects were found. Try a broader sector or keyword.";
     }
+    return response;
   });

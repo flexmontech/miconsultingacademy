@@ -4,9 +4,10 @@ const JOB_BOARD_HOSTS = new Set([
   "efinancialcareers", "rigzone", "constructionjobs", "careerbuilder", "dice",
   "builtin", "wellfound", "lever", "greenhouse", "workday", "myworkdayjobs",
   "icims", "smartrecruiters", "ashbyhq", "bamboohr", "jobs", "gov",
+  "p6planning", "p6jobs", "primaverap6jobs", "planningjobs",
 ]);
 
-const JOB_TITLE_REGEX = /\b(vacanc(y|ies)|current vacancy|jobs?|careers?|hiring|planner|scheduler|manager|engineer|analyst|director|consultant|coordinator|specialist|officer|architect|supervisor|primavera|p6|pmo|project controls|full[- ]?time|part[- ]?time|contract|permanent|remote|hybrid|salary|£|\$|apply now)\b/i;
+const JOB_TITLE_REGEX = /\b(vacanc(y|ies)|current vacancy|jobs?|careers?|hiring|planner|planning|scheduler|scheduling|manager|engineer|analyst|director|consultant|coordinator|specialist|officer|architect|supervisor|primavera|p6|pmo|project controls|full[- ]?time|part[- ]?time|contract|permanent|remote|hybrid|salary|£|\$|apply now)\b/i;
 
 const JOB_BOARD_NAME_REGEX = /\b(linkedin|indeed|glassdoor|reed\.co\.uk|reed|totaljobs|cv-library|monster|ziprecruiter|adzuna|jooble|jobsite|cwjobs|careerbuilder|simplyhired|talent\.com|find a job)\b/i;
 
@@ -33,12 +34,10 @@ function formatDomainAsName(url: string): string | null {
     const host = new URL(url).hostname.replace(/^www\./, "").toLowerCase();
     const parts = host.split(".");
     const root = parts[0] ?? "";
-    if (!root || JOB_BOARD_HOSTS.has(root)) return null;
+    const corporateSubdomain = ["careers", "jobs", "apply", "work", "uk", "us", "news", "blog"].includes(root) && parts.length >= 3;
+    if (!root || (!corporateSubdomain && (JOB_BOARD_HOSTS.has(root) || /(?:jobs|careers|vacancies|recruitment)/.test(root)))) return null;
     // Handle subdomains like careers.balfourbeatty.com -> balfourbeatty
-    const brandPart =
-      ["careers", "jobs", "apply", "work", "uk", "us", "news", "blog"].includes(root) && parts.length >= 3
-        ? parts[1] ?? root
-        : root;
+    const brandPart = corporateSubdomain ? parts[1] ?? root : root;
     if (JOB_BOARD_HOSTS.has(brandPart)) return null;
     return brandPart
       .split(/[-_]/)
@@ -88,7 +87,7 @@ export function extractCompanyName(title: string, snippet: string, url: string):
   if (domainName) return domainName;
 
   // 5. Fallback to first non-board segment or cleaned title
-  const fallback = segments.find((s) => !JOB_BOARD_NAME_REGEX.test(s) && s.length >= 2);
+  const fallback = segments.find((s) => isLikelyCompanyName(s));
   if (fallback) return fallback.slice(0, 60);
 
   return "Organisation (see source)";

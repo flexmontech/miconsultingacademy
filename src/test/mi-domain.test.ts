@@ -90,6 +90,23 @@ describe("MI Academy Sales Intelligence domain rules", () => {
     ).toBe("Mace Group");
   });
 
+  it("does not present job-board page titles as company names", () => {
+    expect(
+      extractCompanyName(
+        "P6 Planning Job Vacancies North West",
+        "Browse the latest planning vacancies.",
+        "https://www.p6planning.co.uk/jobs/north-west",
+      ),
+    ).toBe("Organisation (see source)");
+    expect(
+      extractCompanyName(
+        "Primavera P6 Planner Scheduler Jobs",
+        "Find your next scheduling role.",
+        "https://www.primaverap6jobs.com/latest",
+      ),
+    ).toBe("Organisation (see source)");
+  });
+
   it("formats messy scraped snippets into clean readable bullet points", () => {
     const raw = `
       ### Apply Now | Sign in
