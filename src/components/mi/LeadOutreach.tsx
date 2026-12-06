@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
-import { CalendarClock, Mail, Phone, Save, FilePenLine, Copy } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { CalendarClock, Mail, Phone, Save, FilePenLine, Copy, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { updateLeadFields, addLeadNote, type MiLeadRow } from "@/lib/mi/leads";
-import { buildEmailDraft, emailLink, localDateTime, canExportEmail, copyEmailText, emailClipboardText } from "@/lib/mi/outreach";
+import { updateLeadFields, addLeadNote, recordEmailSent, type MiLeadRow } from "@/lib/mi/leads";
+import { sendLeadEmail } from "@/lib/mi/email.functions";
+import { buildEmailDraft, localDateTime, canExportEmail, copyEmailText, emailClipboardText } from "@/lib/mi/outreach";
 
 export function LeadOutreach({ lead, onUpdated }: { lead: MiLeadRow; onUpdated: (lead: MiLeadRow) => void }) {
+  const sendEmailFn = useServerFn(sendLeadEmail);
   const [name, setName] = useState("");
   const [job, setJob] = useState("");
   const [email, setEmail] = useState("");
@@ -18,6 +21,7 @@ export function LeadOutreach({ lead, onUpdated }: { lead: MiLeadRow; onUpdated: 
   const [body, setBody] = useState("");
   const [saving, setSaving] = useState(false);
   const [copying, setCopying] = useState(false);
+  const [sending, setSending] = useState(false);
   useEffect(() => {
     setName(lead.contact_name ?? ""); setJob(lead.contact_job_title ?? "");
     setEmail(lead.contact_email ?? ""); setPhone(lead.contact_phone ?? "");
@@ -25,7 +29,6 @@ export function LeadOutreach({ lead, onUpdated }: { lead: MiLeadRow; onUpdated: 
     setSubject(lead.email_subject ?? ""); setBody(lead.email_body ?? "");
   }, [lead]);
 
-  const mailto = emailLink(email, subject, body);
   const canExport = canExportEmail(email, subject, body, lead.approved_for_followup);
   const phoneNumber = phone.replace(/[^+\d]/g, "");
 
@@ -64,6 +67,28 @@ export function LeadOutreach({ lead, onUpdated }: { lead: MiLeadRow; onUpdated: 
     }
   }
 
+  async function sendEmail() {
+    if (!canExport || sending) return;
+    setSending(true);
+    try {
+      const sent = await sendEmailFn({
+        data: {
+          to: email.trim(),
+          subject: subject.trim(),
+          body: body.trim(),
+          approved: lead.approved_for_followup,
+        },
+      });
+      const updated = await recordEmailSent(lead.id, email.trim(), subject.trim(), sent.messageId, lead.sales_status);
+      onUpdated(updated);
+      toast.success(`Email sent to ${email.trim()} and logged in activity.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to send email.");
+    } finally {
+      setSending(false);
+    }
+  }
+
   return <form onSubmit={save} className="space-y-4 border-y border-border py-5">
     <h3 className="flex items-center gap-2 text-base font-semibold"><Phone className="h-4 w-4 text-accent" />Contact & Follow-up</h3>
     <p className="text-xs text-muted-foreground">Staff-entered contact details · verify against the company’s public contact page or an authorised source.</p>
@@ -88,14 +113,13 @@ export function LeadOutreach({ lead, onUpdated }: { lead: MiLeadRow; onUpdated: 
     </div>
     <label className="grid gap-1 text-xs font-medium">Email subject<Input value={subject} onChange={e => setSubject(e.target.value)} /></label>
     <label className="grid gap-1 text-xs font-medium">Email message<Textarea rows={8} value={body} onChange={e => setBody(e.target.value)} /></label>
-    <p className="text-xs text-muted-foreground">Draft only · review before sending in your email app. No email is sent by this tool.</p>
+    <p className="text-xs text-muted-foreground">Review carefully before clicking Send Email — approved messages are formatted and sent via connected Gmail, then logged in Activity.</p>
     <div className="flex flex-wrap gap-2">
       <Button type="submit" size="sm" disabled={saving}><Save className="mr-1.5 h-4 w-4" />{saving ? "Saving…" : "Save contact & follow-up"}</Button>
-      <Button type="button" size="sm" disabled={!canExport || copying} onClick={copyDraft}><Copy className="mr-1.5 h-4 w-4" />{copying ? "Copying…" : "Copy email & subject"}</Button>
-      {mailto && canExport ? <Button asChild variant="outline" size="sm"><a href={mailto}><Mail className="mr-1.5 h-4 w-4" />Open in email app</a></Button> : <Button type="button" variant="outline" size="sm" disabled>Open in email app</Button>}
-      <Button type="button" variant="ghost" size="sm" onClick={() => logContact("Email")}>Log email completed</Button>
+      <Button type="button" size="sm" disabled={!canExport || sending} onClick={sendEmail}><Send className="mr-1.5 h-4 w-4" />{sending ? "Sending…" : "Send Email"}</Button>
+      <Button type="button" variant="outline" size="sm" disabled={!canExport || copying} onClick={copyDraft}><Copy className="mr-1.5 h-4 w-4" />{copying ? "Copying…" : "Copy email & subject"}</Button>
       <Button type="button" variant="ghost" size="sm" onClick={() => logContact("Call")}>Log call completed</Button>
     </div>
-    {!lead.approved_for_followup && <p className="text-xs text-muted-foreground">Sales follow-up approval required before copying or opening an email draft.</p>}
+    {!lead.approved_for_followup && <p className="text-xs text-muted-foreground">Sales follow-up approval required before sending or copying an email draft.</p>}
   </form>;
 }

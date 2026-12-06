@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { acceptsDemoDetails } from "@/lib/mi/demo-session";
-import { canExportEmail, emailClipboardText, emailLink, followUpState } from "@/lib/mi/outreach";
+import {
+  buildExecutiveEmailHtml,
+  buildRawMimeEmail,
+  canExportEmail,
+  emailClipboardText,
+  emailLink,
+  followUpState,
+} from "@/lib/mi/outreach";
 
 describe("demo login and sales follow-up rules", () => {
   it("copies the recipient, subject and complete multiline message without encoding", () => {
@@ -35,5 +42,25 @@ describe("demo login and sales follow-up rules", () => {
     expect(followUpState("2026-12-01T10:00:00Z", "Converted", now)).toBeNull();
     expect(followUpState("2026-12-01T10:00:00Z", "Not Suitable", now)).toBeNull();
     expect(followUpState(null, "New", now)).toBeNull();
+  });
+  it("formats executive HTML email with clean paragraphs, escaping and MI signature", () => {
+    const html = buildExecutiveEmailHtml("Dear Alex,\n\nTraining for <Acme & Co>.\n\nKind regards,\n\nCorporate Client Services");
+    expect(html).toContain("#0D4A79");
+    expect(html).toContain("Training for &lt;Acme &amp; Co&gt;.");
+    expect(html).toContain("+44 07498 536751");
+    expect(html).toContain("info@mi-consulting.co.uk");
+    expect(html).toContain("www.miconsulting-academy.com");
+  });
+  it("builds a base64url MIME email and rejects header injection", () => {
+    const raw = buildRawMimeEmail({
+      to: "flexmontest@gmail.com",
+      subject: "Primavera P6 — Enquiry",
+      text: "Hello",
+      html: "<p>Hello</p>",
+    });
+    expect(raw).not.toMatch(/[+/=]/);
+    expect(() =>
+      buildRawMimeEmail({ to: "a@b.com\r\nBcc: c@d.com", subject: "Hi", text: "Hello", html: "<p>Hello</p>" }),
+    ).toThrow();
   });
 });

@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Replace 'Open in email app' with direct 'Send Email' via connected Gmail in executive HTML format
+- [x] Auto-log sent emails in Activity, advance lead status to Contacted, and remove redundant manual log button
+- [x] Verify unit tests, build, and live UI flow before demo
+
 - [x] Add capped SerpApi Google search alongside Tavily with consolidated deduplication
 - [x] Update live-search status and provider notices without changing the results workflow
 - [x] Test provider allocation, deduplication, live results and existing outreach rules

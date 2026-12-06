@@ -219,6 +219,46 @@ export async function approveLeadForFollowup(leadId: string): Promise<MiLeadRow>
   return data;
 }
 
+export async function recordEmailSent(
+  leadId: string,
+  recipient: string,
+  subject: string,
+  messageId: string,
+  currentStatus: string,
+): Promise<MiLeadRow> {
+  const actor = await resolveActor("Please sign in to record sent emails.");
+  const now = new Date().toISOString();
+  const shouldAdvance = !["Contacted", "Follow-up Required", "Converted", "Not Suitable"].includes(currentStatus);
+  const nextStatus: SalesStatus = shouldAdvance ? "Contacted" : (currentStatus as SalesStatus);
+
+  const { data, error } = await supabase
+    .from("mi_leads")
+    .update({ sales_status: nextStatus, updated_at: now })
+    .eq("id", leadId)
+    .select()
+    .single();
+  if (error || !data) throw error ?? new Error("Failed to update lead after sending email.");
+
+  await supabase.from("mi_lead_activities").insert({
+    lead_id: leadId,
+    activity_type: "note",
+    content: `Vetted email sent to ${recipient} ("${subject}") via connected Gmail (ID: ${messageId}).`,
+    author_id: actor.id,
+    author_email: actor.email,
+  });
+
+  if (shouldAdvance) {
+    await supabase.from("mi_lead_activities").insert({
+      lead_id: leadId,
+      activity_type: "status_change",
+      content: `Updated sales status from "${currentStatus}" to "Contacted" after sending email.`,
+      author_id: actor.id,
+      author_email: actor.email,
+    });
+  }
+  return data;
+}
+
 export async function addLeadNote(leadId: string, note: string): Promise<MiActivityRow> {
   const trimmed = note.trim();
   if (!trimmed) throw new Error("Note cannot be empty.");
