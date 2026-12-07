@@ -1,3 +1,6 @@
+@Flexmon Intellectual Property ©FLEXMON LLC. **www.info@flexmon.tech.**  
+All rights reserved. Intellectual proprietary work, do not copy without prior written permission or signed contract.
+
 # MI Academy Sales Intelligence
 
 A web application MVP for MI Consulting Academy to discover, assess and manage potential corporate training opportunities across the UK and US.
@@ -34,9 +37,3 @@ React, TypeScript, Lovable Cloud and PostgreSQL, with server-side web search and
 ## MVP Status
 
 Demonstration and live-search capabilities depend on the project configuration. Live prospect information must be checked against its original public sources.
-
----
-
-**Product of FLEXMON LLC.**
-
-@Flexmon Intellectual Property © FLEXMON LLC. All rights reserved. Proprietary work. Do not copy without prior written permission or signed contract.
