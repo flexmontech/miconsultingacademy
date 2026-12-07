@@ -4,7 +4,7 @@ All rights reserved. Intellectual proprietary work, do not copy without prior wr
 
 | Homepage | Lead Generation Dashboard |
 |---|---|
-| ![Homepage](screenshots/miconacady-homepage.jpg) | ![Dashboard](screenshots/miconacady-dashboard.jpg) |
+| ![Homepage](screenshots/miconacady-homepage.jpg) | ![Dashboard](screenshots/miconacady-dashboardpage.jpg) |
 # MI Academy Sales Intelligence
 
 A web application MVP for MI Consulting Academy to discover, assess and manage potential corporate training opportunities across the UK and US.
