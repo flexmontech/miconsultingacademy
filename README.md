@@ -1,6 +1,10 @@
 @Flexmon Intellectual Property ©FLEXMON LLC. **www.info@flexmon.tech.**  
 All rights reserved. Intellectual proprietary work, do not copy without prior written permission or signed contract.
+# Application Screenshots
 
+| Homepage | Lead Generation Dashboard |
+|---|---|
+| ![Homepage](screenshots/homepage.png) | ![Dashboard](screenshots/dashboard.png) |
 # MI Academy Sales Intelligence
 
 A web application MVP for MI Consulting Academy to discover, assess and manage potential corporate training opportunities across the UK and US.
