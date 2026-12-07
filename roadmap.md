@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Add an on-demand MI Academy chatbot to the sign-in homepage and every internal page
+- [x] Focus the assistant on courses and customer sales enquiries, not staff-use guidance
+- [x] Verify course/sales answers, conversation history, mobile layout, and existing tests
+
 - [x] Replace 'Open in email app' with direct 'Send Email' via connected Gmail in executive HTML format
 - [x] Auto-log sent emails in Activity, advance lead status to Contacted, and remove redundant manual log button
 - [x] Verify unit tests, build, and live UI flow before demo
