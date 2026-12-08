@@ -1,43 +1,44 @@
-@Flexmon Intellectual Property ©FLEXMON LLC. **www.info@flexmon.tech.**  
-All rights reserved. Intellectual proprietary work, do not copy without prior written permission or signed contract.
-# Application Screenshots
+@Flexmon Intellectual Property © FLEXMON LLC. All rights reserved. Proprietary work. Do not copy without prior written permission or signed contract.
 
-| Homepage | Lead Generation Dashboard |
-|---|---|
-| ![Homepage](screenshots/miconacady-homepage.jpg) | ![Dashboard](screenshots/miconacady-dashboardpage.png) |
 # MI Academy Sales Intelligence
 
+**Portfolio division:** Sales Intelligence & Lead Generation
+
 A web application MVP for MI Consulting Academy to discover, assess and manage potential corporate training opportunities across the UK and US.
+
+## Application screenshots
+
+| Homepage | Lead generation dashboard |
+|---|---|
+| ![MI Academy homepage](./miconacady-homepage.jpg) | ![MI Academy lead generation dashboard](./miconacady-dashboardpage.png) |
 
 ## Purpose
 
 Support business development for corporate training in Primavera P6, PMO, Project Management, Business Analysis, Agile and Scrum.
 
-## Key Capabilities
+## Core capabilities
 
-- **Prospect discovery** – find organisations using public information.
-- **AI-assisted qualification** – summarise relevant evidence and potential training needs.
-- **Lead management** – organise prospects, track progress and record notes.
-- **Sales oversight** – require staff review before any sales follow-up.
+- **Prospect discovery** — identify organisations using public information.
+- **AI-assisted qualification** — summarise evidence and potential training needs.
+- **Lead management** — organise prospects, track progress and record notes.
+- **Sales oversight** — require staff review before sales follow-up.
 
-## Screenshots
-
-![MI Academy Sales Intelligence – sign-in and application landing screen](images/mi-academy-sales-intelligence.png)
-
-## AI Safeguards & Ethics
+## AI safeguards and human oversight
 
 - AI-generated assessments are decision-support, not verified facts or final decisions.
-- Public sources and supporting evidence should be reviewed by a person before a prospect is qualified or contacted.
+- Public sources and supporting evidence should be checked by a person before a prospect is qualified or contacted.
 - Unverified information and AI-generated recommendations must be clearly distinguished.
-- Human approval is required before sales follow-up. The application does not autonomously contact prospects.
-- Use only relevant business information; avoid collecting unnecessary personal or sensitive data.
-- Protect credentials and prospect information, and restrict access to authorised users.
-- Apply human judgement, fairness and accountability when interpreting AI outputs.
+- Human approval is required before sales follow-up; the application does not autonomously contact prospects.
+- Use relevant business information only, avoid unnecessary personal or sensitive data, and restrict access to authorised users.
 
-## High-Level Technology
+## Technology
 
-React, TypeScript, Lovable Cloud and PostgreSQL, with server-side web search and AI-assisted qualification.
+React, TypeScript, Lovable Cloud and PostgreSQL, with server-side search and AI-assisted qualification.
 
-## MVP Status
+## Project status
 
-Demonstration and live-search capabilities depend on the project configuration. Live prospect information must be checked against its original public sources.
+**Web application MVP.** Live prospect information and integrations depend on the deployed project configuration. Verify information against its original public sources before acting on it.
+
+## Local development
+
+Use the package manager and scripts defined in the project configuration. Do not commit populated environment files or credentials.
