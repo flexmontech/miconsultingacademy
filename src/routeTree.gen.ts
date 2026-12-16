@@ -16,6 +16,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DiscoveryRouteImport } from './routes/discovery'
 import { Route as PipelineRouteImport } from './routes/pipeline'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as ApiPublicJobsLeadDigestRouteImport } from './routes/api/public/jobs/lead-digest'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +53,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsLeadDigestRoute = ApiPublicJobsLeadDigestRouteImport.update({
+  id: '/api/public/jobs/lead-digest',
+  path: '/api/public/jobs/lead-digest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -61,6 +67,7 @@ export interface FileRoutesByFullPath {
   '/discovery': typeof DiscoveryRoute
   '/pipeline': typeof PipelineRoute
   '/settings': typeof SettingsRoute
+  '/api/public/jobs/lead-digest': typeof ApiPublicJobsLeadDigestRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,6 +77,7 @@ export interface FileRoutesByTo {
   '/discovery': typeof DiscoveryRoute
   '/pipeline': typeof PipelineRoute
   '/settings': typeof SettingsRoute
+  '/api/public/jobs/lead-digest': typeof ApiPublicJobsLeadDigestRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,6 +88,7 @@ export interface FileRoutesById {
   '/discovery': typeof DiscoveryRoute
   '/pipeline': typeof PipelineRoute
   '/settings': typeof SettingsRoute
+  '/api/public/jobs/lead-digest': typeof ApiPublicJobsLeadDigestRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,6 +100,7 @@ export interface FileRouteTypes {
     | '/discovery'
     | '/pipeline'
     | '/settings'
+    | '/api/public/jobs/lead-digest'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,6 +110,7 @@ export interface FileRouteTypes {
     | '/discovery'
     | '/pipeline'
     | '/settings'
+    | '/api/public/jobs/lead-digest'
   id:
     | '__root__'
     | '/'
@@ -109,6 +120,7 @@ export interface FileRouteTypes {
     | '/discovery'
     | '/pipeline'
     | '/settings'
+    | '/api/public/jobs/lead-digest'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -119,6 +131,7 @@ export interface RootRouteChildren {
   DiscoveryRoute: typeof DiscoveryRoute
   PipelineRoute: typeof PipelineRoute
   SettingsRoute: typeof SettingsRoute
+  ApiPublicJobsLeadDigestRoute: typeof ApiPublicJobsLeadDigestRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -172,6 +185,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/lead-digest': {
+      id: '/api/public/jobs/lead-digest'
+      path: '/api/public/jobs/lead-digest'
+      fullPath: '/api/public/jobs/lead-digest'
+      preLoaderRoute: typeof ApiPublicJobsLeadDigestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -183,6 +203,7 @@ const rootRouteChildren: RootRouteChildren = {
   DiscoveryRoute: DiscoveryRoute,
   PipelineRoute: PipelineRoute,
   SettingsRoute: SettingsRoute,
+  ApiPublicJobsLeadDigestRoute: ApiPublicJobsLeadDigestRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

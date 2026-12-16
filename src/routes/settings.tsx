@@ -2,11 +2,12 @@ import { hasDemoEntry } from "@/lib/mi/demo-session";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { CheckCircle2, KeyRound, ShieldCheck, Trash2 } from "lucide-react";
+import { CalendarClock, CheckCircle2, KeyRound, Send, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { REQUIRE_AUTH } from "@/lib/mi/constants";
 import { getSearchConfig } from "@/lib/mi/discovery.functions";
+import { getDigestStatus, runDigestNow, type DigestStatus } from "@/lib/mi/digest.functions";
 import { fetchCurrentUserRole, fetchSettings, removeDemoLeads, updateSettings } from "@/lib/mi/leads";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,18 +46,23 @@ function SettingsPage() {
   const [usDetails, setUsDetails] = useState("");
   const [saving, setSaving] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const fetchDigestStatus = useServerFn(getDigestStatus);
+  const sendDigest = useServerFn(runDigestNow);
+  const [digest, setDigest] = useState<DigestStatus | null>(null);
+  const [sendingDigest, setSendingDigest] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ""));
     fetchCurrentUserRole().then(setRole).catch(() => setRole("sales_user"));
     fetchConfig().then((c) => setTavilyConfigured(c.tavilyConfigured)).catch(() => setTavilyConfigured(false));
+    fetchDigestStatus().then(setDigest).catch(() => setDigest(null));
     fetchSettings().then((s) => {
       if (s) {
         setUkDetails(s.uk_business_details ?? "");
         setUsDetails(s.us_business_details ?? "");
       }
     }).catch(() => {});
-  }, [fetchConfig]);
+  }, [fetchConfig, fetchDigestStatus]);
 
   async function handleSaveFooter(e: React.FormEvent) {
     e.preventDefault();
@@ -68,6 +74,20 @@ function SettingsPage() {
       toast.error(err instanceof Error ? err.message : "Failed to save settings.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleSendDigest() {
+    setSendingDigest(true);
+    try {
+      const result = await sendDigest();
+      if (result.status === "sent" || result.status === "no_new_prospects") toast.success(result.message);
+      else toast.error(result.message);
+      fetchDigestStatus().then(setDigest).catch(() => {});
+    } catch {
+      toast.error("The digest could not be completed. Please try again later.");
+    } finally {
+      setSendingDigest(false);
     }
   }
 
@@ -137,6 +157,54 @@ function SettingsPage() {
             <p className="text-xs text-muted-foreground">
               To enable live public web search, configure the <code className="font-mono text-foreground">TAVILY_API_KEY</code> secret in Project Settings → Secrets. Keys are read exclusively on the server and never exposed to browsers.
             </p>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-xs lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <CalendarClock className="h-4 w-4 text-primary" /> Monday &amp; Thursday Prospect Digest
+            </CardTitle>
+            <CardDescription>
+              Searches recent UK and US public contract awards, removes organisations already in the pipeline or sent before, reads public contact details from each organisation's own website, and emails the list to the sales manager for verification. Prospects are never contacted.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <p className="text-xs text-muted-foreground">Schedule</p>
+                <p className="font-medium text-foreground">{digest?.schedule ?? "Every Monday and Thursday morning"}</p>
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground">Sent to</p>
+                <p className="truncate font-medium text-foreground">{digest?.recipient ?? "info@mi-consulting.co.uk"}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Last run</p>
+                <p className="font-medium text-foreground">
+                  {digest?.lastRun
+                    ? `${new Date(digest.lastRun.startedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })} · ${
+                        digest.lastRun.status === "sent"
+                          ? `${digest.lastRun.prospectsSent} prospect(s) sent`
+                          : digest.lastRun.status === "no_new_prospects"
+                            ? "no new prospects"
+                            : digest.lastRun.status === "running"
+                              ? "in progress"
+                              : "did not complete"
+                      }`
+                    : "Not run yet"}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+              <span className="text-xs text-muted-foreground">
+                {digest ? `${digest.totalProspectsSent} prospect(s) sent to date. ` : ""}Sending now emails the sales manager straight away and can take up to a minute.
+              </span>
+              <Button onClick={handleSendDigest} disabled={sendingDigest}>
+                <Send className="mr-1.5 h-4 w-4" />
+                {sendingDigest ? "Searching and sending..." : "Send digest now"}
+              </Button>
+            </div>
           </CardContent>
         </Card>
 

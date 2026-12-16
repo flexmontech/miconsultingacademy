@@ -22,6 +22,13 @@
       "when": 1796423425621,
       "tag": "0002_lead_contacts_and_followup",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797455496441,
+      "tag": "0003_create_mi_digest_tables",
+      "breakpoints": true
     }
   ]
 }

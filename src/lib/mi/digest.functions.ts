@@ -1,0 +1,39 @@
+import { createServerFn } from "@tanstack/react-start";
+import { DIGEST_RECIPIENT, DIGEST_SCHEDULE_LABEL } from "./digest";
+
+export interface DigestStatus {
+  recipient: string;
+  schedule: string;
+  lastRun: { status: string; startedAt: string; prospectsSent: number; trigger: string } | null;
+  totalProspectsSent: number;
+}
+
+export const getDigestStatus = createServerFn({ method: "GET" }).handler(async (): Promise<DigestStatus> => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const [{ data: runs }, { count }] = await Promise.all([
+    supabaseAdmin
+      .from("mi_digest_runs")
+      .select("status, started_at, prospects_sent, trigger")
+      .order("started_at", { ascending: false })
+      .limit(1),
+    supabaseAdmin.from("mi_digest_prospects").select("id", { count: "exact", head: true }),
+  ]);
+  const last = runs?.[0];
+  return {
+    recipient: DIGEST_RECIPIENT,
+    schedule: DIGEST_SCHEDULE_LABEL,
+    lastRun: last
+      ? { status: last.status, startedAt: last.started_at, prospectsSent: last.prospects_sent, trigger: last.trigger }
+      : null,
+    totalProspectsSent: count ?? 0,
+  };
+});
+
+/** Manual run from Settings. The recipient is fixed on the server and repeat runs are rate-limited there. */
+export const runDigestNow = createServerFn({ method: "POST" }).handler(
+  async (): Promise<{ status: string; message: string; prospectsSent: number }> => {
+    const { runLeadDigest } = await import("./digest.server");
+    const summary = await runLeadDigest({ trigger: "manual", dryRun: false });
+    return { status: summary.status, message: summary.message, prospectsSent: summary.prospectsSent };
+  },
+);

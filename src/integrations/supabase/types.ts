@@ -14,6 +14,97 @@ export type Database = {
   }
   public: {
     Tables: {
+      mi_digest_prospects: {
+        Row: {
+          company_name: string
+          contact_email: string | null
+          contact_phone: string | null
+          country: string
+          created_at: string
+          id: string
+          normalized_domain: string | null
+          normalized_name: string
+          run_id: string
+          source_title: string | null
+          source_url: string | null
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_name: string
+          contact_email?: string | null
+          contact_phone?: string | null
+          country: string
+          created_at?: string
+          id?: string
+          normalized_domain?: string | null
+          normalized_name: string
+          run_id: string
+          source_title?: string | null
+          source_url?: string | null
+          website?: string | null
+        }
+        Update: {
+          company_name?: string
+          contact_email?: string | null
+          contact_phone?: string | null
+          country?: string
+          created_at?: string
+          id?: string
+          normalized_domain?: string | null
+          normalized_name?: string
+          run_id?: string
+          source_title?: string | null
+          source_url?: string | null
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mi_digest_prospects_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "mi_digest_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mi_digest_runs: {
+        Row: {
+          candidates_reviewed: number
+          error: string | null
+          finished_at: string | null
+          id: string
+          prospects_sent: number
+          recipient: string
+          started_at: string
+          status: string
+          trigger: string
+        }
+        ComputedFields: never
+        Insert: {
+          candidates_reviewed?: number
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          prospects_sent?: number
+          recipient: string
+          started_at?: string
+          status?: string
+          trigger: string
+        }
+        Update: {
+          candidates_reviewed?: number
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          prospects_sent?: number
+          recipient?: string
+          started_at?: string
+          status?: string
+          trigger?: string
+        }
+        Relationships: []
+      }
       mi_lead_activities: {
         Row: {
           activity_type: string
