@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   buildDigestEmail,
+  isDigestDay,
+  isPublicHttpsUrl,
   cleanCompanyName,
   DIGEST_RECIPIENT,
   excludeKnownCandidates,
@@ -36,6 +38,19 @@ function prospect(overrides: Partial<DigestProspect>): DigestProspect {
 }
 
 describe("Monday and Thursday prospect digest", () => {
+  it("runs scheduled searches on Monday and Thursday only", () => {
+    expect(isDigestDay(new Date("2026-12-21T07:12:00Z"))).toBe(true);
+    expect(isDigestDay(new Date("2026-12-17T07:12:00Z"))).toBe(true);
+    for (const day of ["2026-12-16", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-22"]) {
+      expect(isDigestDay(new Date(`${day}T07:12:00Z`))).toBe(false);
+    }
+  });
+  it("only fetches public HTTPS websites, never private addresses or credentials", () => {
+    expect(isPublicHttpsUrl("https://www.haskell.com/contact-us/")).toBe(true);
+    for (const url of ["http://haskell.com", "https://127.0.0.1/", "https://10.0.0.1", "https://[::1]/", "https://localhost", "https://app.internal", "https://user:pass@company.com", "https://company.com:8080"]) {
+      expect(isPublicHttpsUrl(url)).toBe(false);
+    }
+  });
   it("sends to the sales manager address the client supplied", () => {
     expect(DIGEST_RECIPIENT).toBe("info@mi-consulting.co.uk");
   });

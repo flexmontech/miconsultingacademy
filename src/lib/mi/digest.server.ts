@@ -1,4 +1,4 @@
-import { streamResponse } from "@lovable.dev/ai-gateway";
+import { GatewayError, streamResponse } from "@lovable.dev/ai-gateway";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { TARGET_INDUSTRIES, TRAINING_PROGRAMMES, normalizeCompanyName, normalizeDomain } from "./constants";
 import {
@@ -6,6 +6,9 @@ import {
   buildDigestEmail,
   cleanCompanyName,
   decodeEntities,
+  companyKeyTokens,
+  isDigestDay,
+  isPublicHttpsUrl,
   excludeKnownCandidates,
   extractContacts,
   findContactPageUrl,
@@ -38,7 +41,7 @@ export interface DigestSummary {
 interface RunOptions {
   trigger: "schedule" | "manual";
   dryRun: boolean;
-  testRecipient?: string;
+
 }
 
 function isoDaysAgo(days: number): string {
@@ -135,29 +138,13 @@ async function searchUsAwards(): Promise<DigestCandidate[]> {
   return candidates;
 }
 
-async function loadKnownOrganisations(): Promise<KnownOrganisation[]> {
-  const known: KnownOrganisation[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabaseAdmin
-      .from("mi_leads")
-      .select("id, company_name, normalized_domain, website")
-      .order("id")
-      .range(from, from + 999);
-    if (error) throw new Error(`Could not read saved leads: ${error.message}`);
-    for (const lead of data ?? []) known.push({ companyName: lead.company_name, domain: lead.normalized_domain ?? lead.website });
-    if (!data || data.length < 1000) break;
-  }
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabaseAdmin
-      .from("mi_digest_prospects")
-      .select("id, company_name, normalized_domain")
-      .order("id")
-      .range(from, from + 999);
-    if (error) throw new Error(`Could not read earlier digest prospects: ${error.message}`);
-    for (const sent of data ?? []) known.push({ companyName: sent.company_name, domain: sent.normalized_domain });
-    if (!data || data.length < 1000) break;
-  }
-  return known;
+async function loadKnownOrganisations(candidates: { companyName: string; website?: string | null }[]): Promise<KnownOrganisation[]> {
+  const { data, error } = await supabaseAdmin.rpc("mi_known_digest_organisations", {
+    p_names: candidates.map((candidate) => companyKeyTokens(candidate.companyName).join(" ")),
+    p_domains: candidates.map((candidate) => normalizeDomain(candidate.website)).filter((domain): domain is string => Boolean(domain)),
+  });
+  if (error) throw new Error("Could not check existing prospects; search stopped to prevent duplicates.");
+  return (data ?? []).map((item) => ({ companyName: item.company_name, domain: item.domain }));
 }
 
 interface AiProfile {
@@ -218,20 +205,49 @@ async function profileCandidates(candidates: DigestCandidate[]): Promise<Map<num
     const parsed = JSON.parse(text) as { items?: (AiProfile & { ref: number })[] };
     for (const item of parsed.items ?? []) profiles.set(item.ref, item);
   } catch (error) {
-    console.error("Digest AI profiling failed; continuing without website suggestions:", error);
+    console.error("Digest AI profiling failed:", error);
+    if (error instanceof GatewayError) throw new Error("AI profiling is unavailable; scheduled delivery stopped without retrying.");
+    throw error;
   }
   return profiles;
 }
 
-async function fetchPage(url: string): Promise<{ html: string; finalUrl: string } | null> {
+async function fetchPage(startUrl: string): Promise<{ html: string; finalUrl: string } | null> {
   try {
-    const response = await fetch(url, {
-      headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml" },
-      redirect: "follow",
-      signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
-    });
-    if (!response.ok || !(response.headers.get("content-type") ?? "").includes("html")) return null;
-    return { html: (await response.text()).slice(0, 600_000), finalUrl: response.url || url };
+    let url = startUrl;
+    for (let redirects = 0; redirects < 4; redirects += 1) {
+      if (!isPublicHttpsUrl(url)) return null;
+      const response = await fetch(url, {
+        headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
+      });
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers.get("location");
+        await response.body?.cancel();
+        if (!location) return null;
+        url = new URL(location, url).toString();
+        continue;
+      }
+      if (!response.ok || !(response.headers.get("content-type") ?? "").includes("html")) {
+        await response.body?.cancel();
+        return null;
+      }
+      const reader = response.body?.getReader();
+      if (!reader) return null;
+      const decoder = new TextDecoder();
+      let html = "";
+      let bytes = 0;
+      while (bytes < 600_000) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        bytes += chunk.value.byteLength;
+        html += decoder.decode(chunk.value, { stream: true });
+      }
+      await reader.cancel();
+      return { html: html.slice(0, 600_000), finalUrl: url };
+    }
+    return null;
   } catch {
     return null;
   }
@@ -244,9 +260,9 @@ async function domainAcceptsMail(domain: string): Promise<boolean | null> {
     const lookup = (url: string) => fetch(url, { headers: { Accept: "application/dns-json" }, signal: AbortSignal.timeout(5000) });
     const response = await lookup(`https://dns.google/resolve?${query}`).catch(() => lookup(`https://cloudflare-dns.com/dns-query?${query}`));
     if (!response.ok) return null;
-    const payload = (await response.json()) as { Status?: number; Answer?: { type?: number }[] };
+    const payload = (await response.json()) as { Status?: number; Answer?: { type?: number; data?: string }[] };
     if (payload.Status !== 0 && payload.Status !== 3) return null;
-    return (payload.Answer ?? []).some((answer) => answer.type === 15);
+    return (payload.Answer ?? []).some((answer) => answer.type === 15 && Boolean(answer.data) && !/^\d+\s+\.$/.test(answer.data ?? ""));
   } catch {
     return null;
   }
@@ -291,7 +307,7 @@ async function enrichCandidate(candidate: DigestCandidate, profile: AiProfile | 
   if (contacts.emails.length === 0 || contacts.phones.length === 0) {
     const contactUrl = findContactPageUrl(home.html, home.finalUrl) ?? `https://${siteDomain}/contact`;
     const contactPage = await fetchPage(contactUrl);
-    if (contactPage) {
+    if (contactPage && normalizeDomain(contactPage.finalUrl) === siteDomain) {
       const more = extractContacts(contactPage.html, siteDomain);
       if (more.emails.length > 0 || more.phones.length > 0) contactSource = contactPage.finalUrl;
       contacts = {
@@ -349,12 +365,15 @@ function pickBalanced(uk: DigestCandidate[], us: DigestCandidate[], limit: numbe
 
 async function buildProspects(): Promise<{ prospects: DigestProspect[]; reviewed: number; notes: string[] }> {
   const notes: string[] = [];
-  const [ukA, ukB, us, known] = await Promise.all([
-    searchUkAwards("construction infrastructure").catch((error) => { console.error("UK award search failed:", error); return []; }),
-    searchUkAwards("programme management engineering").catch((error) => { console.error("UK award search failed:", error); return []; }),
-    searchUsAwards().catch((error) => { console.error("US award search failed:", error); return []; }),
-    loadKnownOrganisations(),
+  const failures: string[] = [];
+  const [ukA, ukB, us] = await Promise.all([
+    searchUkAwards("construction infrastructure").catch((error) => { console.error("UK award search failed:", error); failures.push("UK"); return []; }),
+    searchUkAwards("programme management engineering").catch((error) => { console.error("UK award search failed:", error); failures.push("UK"); return []; }),
+    searchUsAwards().catch((error) => { console.error("US award search failed:", error); failures.push("US"); return []; }),
   ]);
+  if (failures.length === 3) throw new Error("All public sources failed; no search results were available.");
+  if (failures.length > 0) notes.push("Some public sources were unavailable; results cover only the responding sources.");
+  const known = await loadKnownOrganisations([...ukA, ...ukB, ...us]);
   const reviewed = ukA.length + ukB.length + us.length;
   const fresh = excludeKnownCandidates([...ukA, ...ukB, ...us], known);
   const selected = pickBalanced(
@@ -371,9 +390,10 @@ async function buildProspects(): Promise<{ prospects: DigestProspect[]; reviewed
     const batch = selected.slice(i, i + 3);
     enriched.push(...(await Promise.all(batch.map((candidate, offset) => enrichCandidate(candidate, profiles.get(i + offset), notes)))));
   }
+  const finalKnown = await loadKnownOrganisations(enriched);
   const seenDomains = new Set<string>();
   const unique = enriched.filter((p) => {
-    if (isKnownDomain(p.website, known)) return false;
+    if (isKnownDomain(p.website, finalKnown)) return false;
     const domain = normalizeDomain(p.website);
     if (domain && seenDomains.has(domain)) return false;
     if (domain) seenDomains.add(domain);
@@ -383,7 +403,7 @@ async function buildProspects(): Promise<{ prospects: DigestProspect[]; reviewed
 }
 
 export async function runLeadDigest(options: RunOptions): Promise<DigestSummary> {
-  const recipient = options.testRecipient ?? DIGEST_RECIPIENT;
+  const recipient = DIGEST_RECIPIENT;
   const base = { recipient, candidatesReviewed: 0, prospectsSent: 0 };
 
   if (options.dryRun) {
@@ -392,29 +412,26 @@ export async function runLeadDigest(options: RunOptions): Promise<DigestSummary>
     return { diagnostics: notes, status: "dry_run", message: `Preview only: ${prospects.length} prospect(s); nothing was sent or recorded.`, recipient, candidatesReviewed: reviewed, prospectsSent: 0, html: email.html };
   }
 
-  // One run at a time; manual runs are also limited to one every five minutes.
-  const windowStart = isoDaysAgo(options.trigger === "manual" ? 5 / 1440 : 10 / 1440);
-  let recent = supabaseAdmin.from("mi_digest_runs").select("id").gte("started_at", windowStart).limit(1);
-  if (options.trigger === "schedule") recent = recent.eq("status", "running");
-  const { data: recentRuns } = await recent;
-  if (recentRuns && recentRuns.length > 0) {
-    return { ...base, status: "busy", message: "A digest ran in the last few minutes. Please wait five minutes before running it again." };
+  if (options.trigger === "schedule" && !isDigestDay(new Date())) {
+    return { ...base, status: "busy", message: "Scheduled discovery runs on Mondays and Thursdays only." };
   }
-
-  const { data: run, error: runError } = await supabaseAdmin
-    .from("mi_digest_runs")
-    .insert({ trigger: options.testRecipient ? "test" : options.trigger, recipient })
-    .select("id")
-    .single();
-  if (runError || !run) {
+  const { data: runId, error: runError } = await supabaseAdmin.rpc("mi_begin_digest", {
+    p_trigger: options.trigger,
+    p_recipient: recipient,
+    p_run_key: options.trigger === "schedule" ? `scheduled:${new Date().toISOString().slice(0, 10)}` : crypto.randomUUID(),
+  });
+  if (runError) {
     console.error("Could not start digest run:", runError);
     return { ...base, status: "failed", message: "The digest could not be started." };
+  }
+  if (!runId) {
+    return { ...base, status: "busy", message: "A digest is already running or was recently completed. No repeat search was started." };
   }
   const finish = (status: string, reviewed: number, sent: number, error: string | null) =>
     supabaseAdmin
       .from("mi_digest_runs")
       .update({ status, candidates_reviewed: reviewed, prospects_sent: sent, error, finished_at: new Date().toISOString() })
-      .eq("id", run.id);
+      .eq("id", runId);
 
   try {
     const { prospects, reviewed } = await buildProspects();
@@ -423,33 +440,42 @@ export async function runLeadDigest(options: RunOptions): Promise<DigestSummary>
       return { ...base, candidatesReviewed: reviewed, status: "no_new_prospects", message: "No new prospects were found this time, so no email was sent." };
     }
 
-    const email = buildDigestEmail(prospects, new Date());
-    await sendDigestEmail(recipient, email.subject, email.text, email.html);
-
-    // Test sends are not recorded, so the same prospects still reach the sales manager.
-    if (!options.testRecipient) {
-      const { error: saveError } = await supabaseAdmin.from("mi_digest_prospects").upsert(
-        prospects.map((p) => ({
-          run_id: run.id,
-          company_name: p.companyName,
-          normalized_name: normalizeCompanyName(p.companyName),
-          normalized_domain: normalizeDomain(p.website),
-          country: p.country,
-          website: p.website,
-          contact_email: p.contactEmail,
-          contact_phone: p.contactPhone,
-          source_url: p.sourceUrl,
-          source_title: p.sourceTitle,
-        })),
-        { onConflict: "normalized_name", ignoreDuplicates: true },
-      );
-      if (saveError) console.error("Digest sent but prospects could not be recorded:", saveError);
+    // Reserve BEFORE sending: a lost response must never produce a second copy of the same prospect.
+    const { data: reserved, error: reserveError } = await supabaseAdmin.from("mi_digest_prospects").upsert(
+      prospects.map((p) => ({
+        run_id: runId,
+        company_name: p.companyName,
+        normalized_name: companyKeyTokens(p.companyName).join(" ") || normalizeCompanyName(p.companyName),
+        normalized_domain: normalizeDomain(p.website),
+        country: p.country,
+        website: p.website,
+        contact_email: p.contactEmail,
+        contact_phone: p.contactPhone,
+        contact_source_url: p.contactSourceUrl,
+        source_url: p.sourceUrl,
+        source_title: p.sourceTitle,
+        delivery_status: "reserved",
+        evidence: { awarding_body: p.awardingBody, source_name: p.sourceName, public_summary: p.sourceSummary, date: p.publishedDate },
+      })),
+      { onConflict: "normalized_name", ignoreDuplicates: true },
+    ).select("id, normalized_name");
+    if (reserveError) throw new Error(`Could not reserve prospects; email not sent: ${reserveError.message}`);
+    const keys = new Set((reserved ?? []).map((item) => item.normalized_name));
+    const deliverable = prospects.filter((p) => keys.has(companyKeyTokens(p.companyName).join(" ") || normalizeCompanyName(p.companyName)));
+    if (deliverable.length === 0) {
+      await finish("no_new_prospects", reviewed, 0, null);
+      return { ...base, candidatesReviewed: reviewed, status: "no_new_prospects", message: "All prospects were already reserved; no duplicate email was sent." };
     }
-    await finish("sent", reviewed, prospects.length, null);
-    return { recipient, candidatesReviewed: reviewed, prospectsSent: prospects.length, status: "sent", message: `${prospects.length} new prospect(s) emailed to ${recipient}.` };
+    const email = buildDigestEmail(deliverable, new Date());
+    await sendDigestEmail(recipient, email.subject, email.text, email.html);
+    const { error: markError } = await supabaseAdmin.from("mi_digest_prospects").update({ delivery_status: "sent" }).eq("run_id", runId);
+    if (markError) console.error("Email accepted but delivery history update failed:", markError);
+    await finish("sent", reviewed, deliverable.length, null);
+    return { recipient, candidatesReviewed: reviewed, prospectsSent: deliverable.length, status: "sent", message: `${deliverable.length} new prospect(s) emailed to ${recipient}.` };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
     console.error("Lead digest failed:", error);
+    await supabaseAdmin.from("mi_digest_prospects").update({ delivery_status: "unknown" }).eq("run_id", runId).eq("delivery_status", "reserved");
     await finish("failed", 0, 0, message.slice(0, 500));
     return { ...base, status: "failed", message: "The digest could not be completed. Please try again later." };
   }

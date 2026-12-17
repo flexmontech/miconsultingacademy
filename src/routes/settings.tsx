@@ -27,9 +27,9 @@ export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
       { title: "Settings — MI Academy Sales Intelligence" },
-      { name: "description", content: "Manage Tavily search status, staff role information, MI UK/US footer details, and demonstration records." },
+      { name: "description", content: "Manage MI Consulting Academy searches, Monday and Thursday prospect digests, staff access and business details." },
       { property: "og:title", content: "Settings — MI Academy Sales Intelligence" },
-      { property: "og:description", content: "Manage Tavily search status, staff role information, MI UK/US footer details, and demonstration records." },
+      { property: "og:description", content: "Manage MI Consulting Academy searches, Monday and Thursday prospect digests, staff access and business details." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -173,7 +173,7 @@ function SettingsPage() {
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
                 <p className="text-xs text-muted-foreground">Schedule</p>
-                <p className="font-medium text-foreground">{digest?.schedule ?? "Every Monday and Thursday morning"}</p>
+                <p className="font-medium text-foreground">{digest?.schedule ?? "Monday and Thursday, 07:12 UTC"}</p>
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Sent to</p>
@@ -198,9 +198,9 @@ function SettingsPage() {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
               <span className="text-xs text-muted-foreground">
-                {digest ? `${digest.totalProspectsSent} prospect(s) sent to date. ` : ""}Sending now emails the sales manager straight away and can take up to a minute.
+                {digest ? `${digest.totalProspectsSent} prospect(s) sent to date. ` : ""}{email ? "Sending now emails the sales manager straight away and can take up to a minute." : "Manual sending requires a signed-in staff account; scheduled delivery runs independently of demo access."}
               </span>
-              <Button onClick={handleSendDigest} disabled={sendingDigest}>
+              <Button onClick={handleSendDigest} disabled={sendingDigest || !email}>
                 <Send className="mr-1.5 h-4 w-4" />
                 {sendingDigest ? "Searching and sending..." : "Send digest now"}
               </Button>

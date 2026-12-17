@@ -2,6 +2,7 @@
 
 - [x] Add the separate Monday and Thursday prospect digest emailed to the sales manager, with no duplicates and public contact details only
 - [x] Verify preview run, test email, Settings panel, schedule and tests
+- [x] Protect manual sends with real authentication and reserve prospects atomically before delivery
 - [ ] Publish the app so the scheduled run uses the new digest (waits on the user)
 
 - [x] Add an on-demand MI Academy chatbot to the sign-in homepage and every internal page

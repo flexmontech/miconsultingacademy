@@ -29,6 +29,20 @@
       "when": 1797455496441,
       "tag": "0003_create_mi_digest_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797475787309,
+      "tag": "0004_protect_mi_digest_delivery",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797475817006,
+      "tag": "0005_bounded_mi_digest_duplicate_checks",
+      "breakpoints": true
     }
   ]
 }

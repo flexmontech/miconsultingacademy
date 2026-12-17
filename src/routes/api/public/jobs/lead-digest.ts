@@ -5,8 +5,7 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 const DigestJobBody = z.object({
   kind: z.literal("lead-digest"),
   dryRun: z.boolean().optional(),
-  testRecipient: z.string().trim().email().optional(),
-});
+}).strict();
 
 export const Route = createFileRoute("/api/public/jobs/lead-digest")({
   server: {
@@ -19,12 +18,15 @@ export const Route = createFileRoute("/api/public/jobs/lead-digest")({
         if (!parsed.success) return Response.json({ error: "Invalid request body." }, { status: 400 });
 
         const { runLeadDigest } = await import("@/lib/mi/digest.server");
-        const summary = await runLeadDigest({
+        const work = runLeadDigest({
           trigger: "schedule",
           dryRun: parsed.data.dryRun ?? false,
-          ...(parsed.data.testRecipient ? { testRecipient: parsed.data.testRecipient } : {}),
         });
-        return Response.json(summary, { status: summary.status === "failed" ? 500 : 200 });
+        // Nitro's Cloudflare adapter attaches the hosting execution context here.
+        // Retain the work if the scheduler stops waiting after its five-second window.
+        if ("waitUntil" in request && typeof request.waitUntil === "function") request.waitUntil(work);
+        const summary = await work;
+        return Response.json({ status: summary.status, candidatesReviewed: summary.candidatesReviewed, prospectsSent: summary.prospectsSent }, { status: summary.status === "failed" ? 500 : 200 });
       },
     },
   },

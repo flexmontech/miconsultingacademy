@@ -1,3 +1,4 @@
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createServerFn } from "@tanstack/react-start";
 import { DIGEST_RECIPIENT, DIGEST_SCHEDULE_LABEL } from "./digest";
 
@@ -8,7 +9,7 @@ export interface DigestStatus {
   totalProspectsSent: number;
 }
 
-export const getDigestStatus = createServerFn({ method: "GET" }).handler(async (): Promise<DigestStatus> => {
+export const getDigestStatus = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async (): Promise<DigestStatus> => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [{ data: runs }, { count }] = await Promise.all([
     supabaseAdmin
@@ -30,7 +31,7 @@ export const getDigestStatus = createServerFn({ method: "GET" }).handler(async (
 });
 
 /** Manual run from Settings. The recipient is fixed on the server and repeat runs are rate-limited there. */
-export const runDigestNow = createServerFn({ method: "POST" }).handler(
+export const runDigestNow = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(
   async (): Promise<{ status: string; message: string; prospectsSent: number }> => {
     const { runLeadDigest } = await import("./digest.server");
     const summary = await runLeadDigest({ trigger: "manual", dryRun: false });

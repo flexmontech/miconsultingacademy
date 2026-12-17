@@ -19,8 +19,11 @@ export type Database = {
           company_name: string
           contact_email: string | null
           contact_phone: string | null
+          contact_source_url: string | null
           country: string
           created_at: string
+          delivery_status: string
+          evidence: NonNullable<Json>
           id: string
           normalized_domain: string | null
           normalized_name: string
@@ -34,8 +37,11 @@ export type Database = {
           company_name: string
           contact_email?: string | null
           contact_phone?: string | null
+          contact_source_url?: string | null
           country: string
           created_at?: string
+          delivery_status?: string
+          evidence?: NonNullable<Json>
           id?: string
           normalized_domain?: string | null
           normalized_name: string
@@ -48,8 +54,11 @@ export type Database = {
           company_name?: string
           contact_email?: string | null
           contact_phone?: string | null
+          contact_source_url?: string | null
           country?: string
           created_at?: string
+          delivery_status?: string
+          evidence?: NonNullable<Json>
           id?: string
           normalized_domain?: string | null
           normalized_name?: string
@@ -76,6 +85,7 @@ export type Database = {
           id: string
           prospects_sent: number
           recipient: string
+          run_key: string | null
           started_at: string
           status: string
           trigger: string
@@ -88,6 +98,7 @@ export type Database = {
           id?: string
           prospects_sent?: number
           recipient: string
+          run_key?: string | null
           started_at?: string
           status?: string
           trigger: string
@@ -99,6 +110,7 @@ export type Database = {
           id?: string
           prospects_sent?: number
           recipient?: string
+          run_key?: string | null
           started_at?: string
           status?: string
           trigger?: string
@@ -439,6 +451,18 @@ export type Database = {
       is_workspace_owner: {
         Args: { _user: string; _ws: string }
         Returns: boolean
+      }
+      mi_begin_digest: {
+        Args: { p_recipient: string; p_run_key: string; p_trigger: string }
+        Returns: string
+      }
+      mi_digest_company_key: { Args: { company_name: string }; Returns: string }
+      mi_known_digest_organisations: {
+        Args: { p_domains: string[]; p_names: string[] }
+        Returns: {
+          company_name: string
+          domain: string
+        }[]
       }
     }
     Enums: {

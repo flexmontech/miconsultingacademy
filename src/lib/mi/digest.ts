@@ -3,7 +3,24 @@ import { normalizeCompanyName, normalizeDomain, type CountryOption } from "./con
 /** Sales manager inbox that receives the Monday and Thursday prospect digest. */
 export const DIGEST_RECIPIENT = "info@mi-consulting.co.uk";
 export const DIGEST_MAX_PROSPECTS = 12;
-export const DIGEST_SCHEDULE_LABEL = "Every Monday and Thursday morning";
+export const DIGEST_SCHEDULE_LABEL = "Monday and Thursday, 07:12 UTC";
+
+export function isDigestDay(date: Date): boolean {
+  return date.getUTCDay() === 1 || date.getUTCDay() === 4;
+}
+
+export function isPublicHttpsUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    return url.protocol === "https:" && !url.username && !url.password && (!url.port || url.port === "443")
+      && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(host)
+      && !/(^|\.)(localhost|local|internal|test|invalid|example)$/.test(host)
+      && !host.endsWith(".arpa") && !host.endsWith(".metadata.google.internal");
+  } catch {
+    return false;
+  }
+}
 
 export interface DigestCandidate {
   companyName: string;
