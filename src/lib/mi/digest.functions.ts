@@ -5,7 +5,7 @@ import { DIGEST_RECIPIENT, DIGEST_SCHEDULE_LABEL } from "./digest";
 export interface DigestStatus {
   recipient: string;
   schedule: string;
-  lastRun: { status: string; startedAt: string; prospectsSent: number; trigger: string } | null;
+  lastRun: { status: string; startedAt: string; prospectsSent: number; trigger: string; note: string | null } | null;
   totalProspectsSent: number;
 }
 
@@ -14,7 +14,7 @@ export const getDigestStatus = createServerFn({ method: "GET" }).middleware([req
   const [{ data: runs, error: runError }, { count, error: countError }] = await Promise.all([
     supabaseAdmin
       .from("mi_digest_runs")
-      .select("status, started_at, prospects_sent, trigger")
+      .select("status, started_at, prospects_sent, trigger, error")
       .order("started_at", { ascending: false })
       .limit(1),
     supabaseAdmin.from("mi_digest_prospects").select("id", { count: "exact", head: true }).eq("delivery_status", "sent"),
@@ -28,7 +28,7 @@ export const getDigestStatus = createServerFn({ method: "GET" }).middleware([req
     recipient: DIGEST_RECIPIENT,
     schedule: DIGEST_SCHEDULE_LABEL,
     lastRun: last
-      ? { status: status ?? last.status, startedAt: last.started_at, prospectsSent: last.prospects_sent, trigger: last.trigger }
+      ? { status: status ?? last.status, startedAt: last.started_at, prospectsSent: last.prospects_sent, trigger: last.trigger, note: last.error }
       : null,
     totalProspectsSent: count ?? 0,
   };

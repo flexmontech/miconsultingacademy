@@ -7,6 +7,7 @@ import {
   cleanCompanyName,
   decodeEntities,
   companyKeyTokens,
+  guessWebsiteDomains,
   isDigestDay,
   isPublicHttpsUrl,
   excludeKnownCandidates,
@@ -24,7 +25,7 @@ import { buildRawMimeEmail } from "./outreach";
 
 const GMAIL_GATEWAY_URL = "https://connector-gateway.lovable.dev/google_mail/gmail/v1";
 const CANDIDATES_TO_ENRICH = 12;
-const PAGE_TIMEOUT_MS = 8000;
+const PAGE_TIMEOUT_MS = 6000;
 const USER_AGENT = "Mozilla/5.0 (compatible; MIConsultingAcademyProspectDigest/1.0; +https://www.miconsulting-academy.com)";
 
 export interface DigestSummary {
@@ -180,7 +181,7 @@ const PROFILE_SCHEMA = {
 } as const;
 
 /** One AI call for the whole batch: suggests each organisation's official website (verified afterwards) and a course fit. */
-async function profileCandidates(candidates: DigestCandidate[]): Promise<Map<number, AiProfile>> {
+async function profileCandidates(candidates: DigestCandidate[]): Promise<Map<number, AiProfile> | null> {
   const profiles = new Map<number, AiProfile>();
   try {
     const stream = await streamResponse({
@@ -205,9 +206,11 @@ async function profileCandidates(candidates: DigestCandidate[]): Promise<Map<num
     const parsed = JSON.parse(text) as { items?: (AiProfile & { ref: number })[] };
     for (const item of parsed.items ?? []) profiles.set(item.ref, item);
   } catch (error) {
-    console.error("Digest AI profiling failed:", error);
-    if (error instanceof GatewayError) throw new Error("AI profiling is unavailable; scheduled delivery stopped without retrying.");
-    throw error;
+    // The digest must still go out when AI is unavailable (for example, no AI credits left):
+    // websites are then looked up from each organisation's own name and verified the same way.
+    console.error("Digest AI profiling failed; continuing without it:", error);
+    if (!(error instanceof GatewayError) && !(error instanceof SyntaxError)) throw error;
+    return null;
   }
   return profiles;
 }
@@ -284,20 +287,21 @@ async function enrichCandidate(candidate: DigestCandidate, profile: AiProfile | 
   };
 
   const suggested = normalizeDomain(profile?.websiteDomain);
-  if (!suggested || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(suggested)) {
-    note(profile ? "no confident website suggestion" : "no profile returned");
-    return prospect;
+  const domains = suggested && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(suggested) ? [suggested] : guessWebsiteDomains(candidate.companyName, candidate.country);
+  let home: { html: string; finalUrl: string } | null = null;
+  let siteDomain = "";
+  // A website, suggested or looked up by name, is only kept when the organisation's name is on the site itself.
+  for (const domain of domains) {
+    const page = await fetchPage(`https://${domain}`);
+    if (!page) continue;
+    const finalDomain = normalizeDomain(page.finalUrl) ?? domain;
+    if (!siteMatchesCompany(candidate.companyName, finalDomain, htmlToText(page.html))) continue;
+    home = page;
+    siteDomain = finalDomain;
+    break;
   }
-
-  const home = await fetchPage(`https://${suggested}`);
   if (!home) {
-    note(`${suggested} could not be opened`);
-    return prospect;
-  }
-  const siteDomain = normalizeDomain(home.finalUrl) ?? suggested;
-  // The AI's website suggestion is only kept when the organisation's name is on the site itself.
-  if (!siteMatchesCompany(candidate.companyName, siteDomain, htmlToText(home.html))) {
-    note(`${siteDomain} does not show the organisation's name`);
+    note(domains.length > 0 ? `no website confirmed (tried ${domains.join(", ")})` : "no website to check");
     return prospect;
   }
   prospect.website = `https://${siteDomain}`;
@@ -384,11 +388,12 @@ async function buildProspects(): Promise<{ prospects: DigestProspect[]; reviewed
   if (selected.length === 0) return { prospects: [], reviewed, notes };
 
   const profiles = await profileCandidates(selected);
+  if (!profiles) notes.push("AI profiling was unavailable; websites were looked up from each organisation's name instead.");
   const enriched: DigestProspect[] = [];
   // Small batches keep the number of simultaneous outbound requests low.
-  for (let i = 0; i < selected.length; i += 3) {
-    const batch = selected.slice(i, i + 3);
-    enriched.push(...(await Promise.all(batch.map((candidate, offset) => enrichCandidate(candidate, profiles.get(i + offset), notes)))));
+  for (let i = 0; i < selected.length; i += 4) {
+    const batch = selected.slice(i, i + 4);
+    enriched.push(...(await Promise.all(batch.map((candidate, offset) => enrichCandidate(candidate, profiles?.get(i + offset), notes)))));
   }
   const finalKnown = await loadKnownOrganisations(enriched);
   const seenDomains = new Set<string>();
@@ -413,7 +418,7 @@ export async function runLeadDigest(options: RunOptions): Promise<DigestSummary>
   }
 
   if (options.trigger === "schedule" && !isDigestDay(new Date())) {
-    return { ...base, status: "busy", message: "Scheduled discovery runs on Mondays and Thursdays only." };
+    return { ...base, status: "busy", message: "Scheduled discovery runs on Mondays only." };
   }
   const { data: runId, error: runError } = await supabaseAdmin.rpc("mi_begin_digest", {
     p_trigger: options.trigger,
@@ -434,7 +439,8 @@ export async function runLeadDigest(options: RunOptions): Promise<DigestSummary>
       .eq("id", runId);
 
   try {
-    const { prospects, reviewed } = await buildProspects();
+    const { prospects, reviewed, notes } = await buildProspects();
+    const runNote = notes.find((item) => item.startsWith("AI profiling") || item.startsWith("Some public sources")) ?? null;
     if (prospects.length === 0) {
       await finish("no_new_prospects", reviewed, 0, null);
       return { ...base, candidatesReviewed: reviewed, status: "no_new_prospects", message: "No new prospects were found this time, so no email was sent." };
@@ -470,7 +476,7 @@ export async function runLeadDigest(options: RunOptions): Promise<DigestSummary>
     await sendDigestEmail(recipient, email.subject, email.text, email.html);
     const { error: markError } = await supabaseAdmin.from("mi_digest_prospects").update({ delivery_status: "sent" }).eq("run_id", runId);
     if (markError) console.error("Email accepted but delivery history update failed:", markError);
-    await finish("sent", reviewed, deliverable.length, null);
+    await finish("sent", reviewed, deliverable.length, runNote);
     return { recipient, candidatesReviewed: reviewed, prospectsSent: deliverable.length, status: "sent", message: `${deliverable.length} new prospect(s) emailed to ${recipient}.` };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";

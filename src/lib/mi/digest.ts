@@ -1,12 +1,12 @@
 import { normalizeCompanyName, normalizeDomain, type CountryOption } from "./constants";
 
-/** Sales manager inbox that receives the Monday and Thursday prospect digest. */
+/** Sales manager inbox that receives the Monday prospect digest. */
 export const DIGEST_RECIPIENT = "info@mi-consulting.co.uk";
 export const DIGEST_MAX_PROSPECTS = 12;
-export const DIGEST_SCHEDULE_LABEL = "Monday and Thursday, 07:12 UTC";
+export const DIGEST_SCHEDULE_LABEL = "Every Monday, 07:12 UTC";
 
 export function isDigestDay(date: Date): boolean {
-  return date.getUTCDay() === 1 || date.getUTCDay() === 4;
+  return date.getUTCDay() === 1;
 }
 
 export function isPublicHttpsUrl(value: string): boolean {
@@ -107,6 +107,19 @@ export function siteMatchesCompany(name: string, domain: string, pageText: strin
   const initials = tokens.map((token) => token.charAt(0)).join("");
   if (initials.length >= 2 && label === initials && distinctive.some((token) => text.includes(` ${token} `))) return true;
   return text.includes(` ${tokens.slice(0, 2).join(" ")} `);
+}
+
+/**
+ * Likely website addresses built from the organisation's own name, used when no website suggestion is available.
+ * Each one is still opened and accepted only when the organisation's name is on the site.
+ */
+export function guessWebsiteDomains(name: string, country: CountryOption): string[] {
+  const tokens = companyKeyTokens(name).map((token) => token.replace(/[^a-z0-9]/g, "")).filter(Boolean);
+  const first = tokens[0];
+  if (!first) return [];
+  const labels = [tokens.slice(0, 2).join(""), first].filter((label, index, all) => label.length >= 3 && !GENERIC_TRADE_WORDS.has(label) && all.indexOf(label) === index);
+  const endings = country === "United Kingdom" ? [".co.uk", ".com"] : [".com"];
+  return labels.flatMap((label) => endings.map((ending) => `${label}${ending}`)).slice(0, 4);
 }
 
 function htmlToTextLower(text: string): string {
@@ -404,7 +417,19 @@ export function buildDigestEmail(prospects: DigestProspect[], runDate: Date): { 
     </tr>
     <tr>
       <td style="padding: 22px 32px 18px 32px;">
-        <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #1e293b;"><strong>${prospects.length} new organisation${prospects.length === 1 ? "" : "s"}</strong> with a recent public contract award. None are already in the pipeline or were sent in an earlier digest. <strong>${withEmail}</strong> ${withEmail === 1 ? "has" : "have"} a public email address and <strong>${withPhone}</strong> ${withPhone === 1 ? "has" : "have"} a public telephone number.</p>
+        <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #1e293b;"><strong>${prospects.length} new organisation${prospects.length === 1 ? "" : "s"}</strong> with a recent public contract award, for your review. None are already in the pipeline or were sent in an earlier digest.</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 0 32px 20px 32px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #e2e8f0; border-radius: 8px; background-color: #f8fafc;">
+          <tr>${[[String(prospects.length), "New prospects"], [String(withEmail), "With public email"], [String(withPhone), "With telephone"]].map(([figure, label], index) => `
+            <td width="33%" style="padding: 14px 8px; text-align: center;${index > 0 ? " border-left: 1px solid #e2e8f0;" : ""}">
+              <p style="margin: 0; font-size: 22px; font-weight: 700; color: #0D4A79; line-height: 1.2;">${figure}</p>
+              <p style="margin: 2px 0 0 0; font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;">${label}</p>
+            </td>`).join("")}
+          </tr>
+        </table>
       </td>
     </tr>${cards}${researchList}
     <tr>

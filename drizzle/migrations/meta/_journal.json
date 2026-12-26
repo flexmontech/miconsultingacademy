@@ -43,6 +43,13 @@
       "when": 1797475817006,
       "tag": "0005_bounded_mi_digest_duplicate_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798322450855,
+      "tag": "0006_migration",
+      "breakpoints": true
     }
   ]
 }

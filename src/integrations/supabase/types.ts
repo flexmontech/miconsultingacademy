@@ -185,6 +185,7 @@ export type Database = {
           normalized_domain: string | null
           potential_opportunity: string | null
           qualification_summary: Json | null
+          review_sent_at: string | null
           sales_status: string
           source_evidence: string | null
           source_published_date: string | null
@@ -219,6 +220,7 @@ export type Database = {
           normalized_domain?: string | null
           potential_opportunity?: string | null
           qualification_summary?: Json | null
+          review_sent_at?: string | null
           sales_status?: string
           source_evidence?: string | null
           source_published_date?: string | null
@@ -252,6 +254,7 @@ export type Database = {
           normalized_domain?: string | null
           potential_opportunity?: string | null
           qualification_summary?: Json | null
+          review_sent_at?: string | null
           sales_status?: string
           source_evidence?: string | null
           source_published_date?: string | null
@@ -305,6 +308,7 @@ export type Database = {
       mi_settings: {
         Row: {
           id: string
+          outreach_mode: string
           uk_business_details: string | null
           updated_at: string
           updated_by: string | null
@@ -313,6 +317,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           id?: string
+          outreach_mode?: string
           uk_business_details?: string | null
           updated_at?: string
           updated_by?: string | null
@@ -320,6 +325,7 @@ export type Database = {
         }
         Update: {
           id?: string
+          outreach_mode?: string
           uk_business_details?: string | null
           updated_at?: string
           updated_by?: string | null
